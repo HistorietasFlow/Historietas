@@ -42,6 +42,9 @@ function mount(overrides = {}) {
     "../actions/entrar-com-senha-login": { async entrarComSenhaLogin(args) {
       events.push(["signIn", args]); return overrides.signIn ? overrides.signIn() : authenticated;
     } },
+    "../actions/entrar-com-passkey-login": { async entrarComPasskeyLogin(signal) {
+      events.push(["passkey", signal]); return overrides.passkey ? overrides.passkey() : authenticated;
+    } },
     "../actions/criar-conta-login": { async criarContaLogin(args) {
       events.push(["signUp", args]); return overrides.signUp ? overrides.signUp() : authenticated;
     } },
@@ -164,6 +167,55 @@ test("erro de credenciais e recuperação preservam alertas sem perfil/redirect"
   const recovery = mount({ props: { recuperandoSenha: true } });
   await recovery.submit(); assert.equal(recovery.calls("signIn").length, 0); assert.equal(recovery.calls("profile").length, 0);
   assert.ok(recovery.calls("setAviso").some(e => e[1] === "recoveryEmailSent"));
+});
+
+test("passkey dispensa formulário, sincroniza a identidade verificada e impede login concorrente", async t => {
+  browser(t);
+  const pending = deferred();
+  const h = mount({ props: { passkeyDisponivel: true, senha: "", email: "outra@historietas.test" }, passkey: () => pending.promise });
+  const resultado = h.current.entrarComPasskey();
+  await h.submit();
+  await h.current.entrarComPasskey();
+  pending.resolve(authenticated);
+  await resultado;
+  assert.equal(h.calls("passkey").length, 1);
+  assert.equal(h.calls("signIn").length, 0);
+  assert.deepEqual(h.calls("profile"), [["profile", user.id, "", user.email, user.user_metadata]]);
+  navigatedOnce(h);
+});
+
+test("falha ou sessão incompleta da passkey mantêm login por senha e não navegam", async t => {
+  browser(t);
+  for (const resultado of [
+    { data: null, error: new Error("Chave recusada") },
+    { data: { user, session: null }, error: null },
+  ]) {
+    const h = mount({ props: { passkeyDisponivel: true }, passkey: async () => resultado });
+    await h.current.entrarComPasskey();
+    assert.equal(h.calls("profile").length, 0);
+    assert.equal(h.calls("replace").length, 0);
+    await h.submit();
+    navigatedOnce(h);
+    h.unmount();
+  }
+});
+
+test("passkey fica indisponível sem opt-in e cancela o autenticador ao sair da tela", async t => {
+  browser(t);
+  const desativado = mount();
+  await desativado.current.entrarComPasskey();
+  assert.equal(desativado.calls("passkey").length, 0);
+
+  const pending = deferred();
+  const ativo = mount({ props: { passkeyDisponivel: true }, passkey: () => pending.promise });
+  const resultado = ativo.current.entrarComPasskey();
+  const [[, signal]] = ativo.calls("passkey");
+  ativo.unmount();
+  assert.equal(signal.aborted, true);
+  pending.resolve(authenticated);
+  await resultado;
+  assert.equal(ativo.calls("profile").length, 0);
+  assert.equal(ativo.calls("replace").length, 0);
 });
 
 test("desmontagem durante Auth, perfil, aceite ou recuperação ignora resultados e setters tardios", async t => {
