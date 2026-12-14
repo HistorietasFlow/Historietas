@@ -37,6 +37,7 @@ export function LibraryTabs({
         <button
           key={valor}
           type="button"
+          aria-pressed={abaAtiva === valor}
           onClick={() => onSelect(valor)}
           style={
             abaAtiva === valor

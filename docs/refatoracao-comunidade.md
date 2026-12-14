@@ -3422,3 +3422,10 @@ capítulos e Diário. Os motivos de perfil e de conteúdo vêm dos rótulos usad
 nos cartões. Plágio fica disponível para obras e capítulos. A escolha de um
 tipo limpa somente um motivo incompatível. Limpar filtros restaura a lista
 ativa. Denúncias arquivadas continuam disponíveis pelo status Arquivadas.
+
+## Perfil — filtro de formato da Biblioteca
+
+A fileira de formatos usa os mesmos itens autorizados que já compõem a
+aba ativa. Todos mantém a ordem original e inclui obras sem formato. Ao
+trocar de aba, um formato disponível permanece selecionado. Se ele faltar
+na nova aba, a seleção volta para Todos. O filtro fica no estado da interface.
