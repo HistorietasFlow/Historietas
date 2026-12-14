@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { historietasThemeCss, useHistorietasTheme } from "../../lib/historietasTheme";
 import { useHistorietasLanguage } from "../../components/HistorietasLanguageProvider";
 import { ChapterTextPreview } from "../../components/ChapterTextPreview";
+import { ChapterMobilePreview } from "../../components/ChapterMobilePreview";
 import { useAdicionarCapituloCreateAction } from "./hooks/useAdicionarCapituloCreateAction";
 import { useAdicionarCapituloDesktopMode } from "./hooks/useAdicionarCapituloDesktopMode";
 import { useAdicionarCapituloDerivedValues } from "./hooks/useAdicionarCapituloDerivedValues";
@@ -467,6 +468,12 @@ export default function AdicionarCapituloPage() {
               >
                 <span data-historietas-i18n-ignore="true">{textoPreview}</span>
               </ChapterTextPreview>
+              <ChapterMobilePreview
+                key={`mobile:${obraId}`}
+                titulo={tituloPreview}
+                texto={textoPreview}
+                buttonStyle={isDesktop ? desktopSecondaryButtonStyle : secondaryButtonStyle}
+              />
             </article>
           </aside>
         </section>
