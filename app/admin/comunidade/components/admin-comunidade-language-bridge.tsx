@@ -99,6 +99,17 @@ const ADMIN_COMUNIDADE_UI_TRANSLATIONS: Record<
   "Limpar filtros": { en: "Clear filters", es: "Limpiar filtros" },
   "Filtrar denúncias": { en: "Filter reports", es: "Filtrar denuncias" },
   "Fechar filtros": { en: "Close filters", es: "Cerrar filtros" },
+  "Ver resultados": { en: "View results", es: "Ver resultados" },
+  "Tipo": { en: "Type", es: "Tipo" },
+  "Motivo": { en: "Reason", es: "Motivo" },
+  "Todos os tipos": { en: "All types", es: "Todos los tipos" },
+  "Todos os motivos": { en: "All reasons", es: "Todos los motivos" },
+  "Obras": { en: "Works", es: "Obras" },
+  "Capítulos": { en: "Chapters", es: "Capítulos" },
+  "Comentários": { en: "Comments", es: "Comentarios" },
+  "Perfis": { en: "Profiles", es: "Perfiles" },
+  "Publicações da Comunidade": { en: "Community posts", es: "Publicaciones de la Comunidad" },
+  "Anotações do Diário": { en: "Journal entries", es: "Anotaciones del Diario" },
   "Status": { en: "Status", es: "Estado" },
   "Perfil": { en: "Profile", es: "Perfil" },
   "Ações da denúncia": { en: "Report actions", es: "Acciones de la denuncia" },
@@ -427,7 +438,7 @@ function traduzirTextoAdminComunidade(
       : `${inicio}${correspondencia[1]} denuncia de contenido encontrada${fim}`;
   }
 
-  correspondencia = /^(\d+)\s+denúncias da Comunidade encontradas$/i.exec(
+  correspondencia = /^(\d+)\s+denúncias (?:de conteúdo|da Comunidade) encontradas$/i.exec(
     conteudo
   );
 

@@ -4,7 +4,9 @@ import type { DenunciaComContexto } from "../lib/admin-comunidade-report-context
 import {
   filtrarDenunciasModeracao,
   filtrarDenunciasPerfisModeracao,
+  obterMotivosFiltroDenuncia,
   type StatusFiltroDenuncia,
+  type TipoFiltroDenuncia,
 } from "../lib/admin-comunidade-filter-utils";
 import type { DenunciaPerfilComContexto } from "../loaders/carregar-denuncias-perfis-moderacao";
 
@@ -23,12 +25,14 @@ export function useAdminComunidadeModerationFilters({
     "todas"
   );
   const [busca, setBusca] = useState("");
+  const [tipoFiltro, setTipoFiltro] = useState<TipoFiltroDenuncia>("todos");
+  const [motivoFiltro, setMotivoFiltro] = useState("");
   const [buscaModeracaoAberta, setBuscaModeracaoAberta] = useState(false);
   const [mostrarFiltrosModeracao, setMostrarFiltrosModeracao] = useState(false);
 
   const denunciasFiltradas = useMemo(
-    () => filtrarDenunciasModeracao(denuncias, statusFiltro, busca),
-    [busca, denuncias, statusFiltro]
+    () => filtrarDenunciasModeracao(denuncias, statusFiltro, busca, tipoFiltro, motivoFiltro),
+    [busca, denuncias, motivoFiltro, statusFiltro, tipoFiltro]
   );
 
   const denunciasPerfisFiltradas = useMemo(
@@ -36,9 +40,11 @@ export function useAdminComunidadeModerationFilters({
       filtrarDenunciasPerfisModeracao(
         denunciasPerfis,
         statusFiltro,
-        busca
+        busca,
+        tipoFiltro,
+        motivoFiltro,
       ),
-    [busca, denunciasPerfis, statusFiltro]
+    [busca, denunciasPerfis, motivoFiltro, statusFiltro, tipoFiltro]
   );
 
   useEffect(() => {
@@ -49,10 +55,19 @@ export function useAdminComunidadeModerationFilters({
     return () => {
       window.clearTimeout(fecharMenuTimer);
     };
-  }, [busca, setMenuDenunciaAbertoId, statusFiltro]);
+  }, [busca, motivoFiltro, setMenuDenunciaAbertoId, statusFiltro, tipoFiltro]);
+
+  function selecionarTipoFiltro(tipo: TipoFiltroDenuncia) {
+    setTipoFiltro(tipo);
+    if (!obterMotivosFiltroDenuncia(tipo).some(([codigo]) => codigo === motivoFiltro)) {
+      setMotivoFiltro("");
+    }
+  }
 
   function limparFiltros() {
     setStatusFiltro("todas");
+    setTipoFiltro("todos");
+    setMotivoFiltro("");
     setBusca("");
     setBuscaModeracaoAberta(false);
     setMostrarFiltrosModeracao(false);
@@ -61,6 +76,11 @@ export function useAdminComunidadeModerationFilters({
   return {
     statusFiltro,
     setStatusFiltro,
+    tipoFiltro,
+    selecionarTipoFiltro,
+    motivoFiltro,
+    setMotivoFiltro,
+    filtrosAtivos: Boolean(busca || statusFiltro !== "todas" || tipoFiltro !== "todos" || motivoFiltro),
     busca,
     setBusca,
     buscaModeracaoAberta,

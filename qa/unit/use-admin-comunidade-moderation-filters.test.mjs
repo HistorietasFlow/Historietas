@@ -19,12 +19,12 @@ test("hook centralizes moderation filters, search, and menu closure", () => {
   assert.match(hookSource, /const \[busca, setBusca\] = useState\(""\);/);
   assert.match(hookSource, /const \[buscaModeracaoAberta, setBuscaModeracaoAberta\] = useState\(false\);/);
   assert.match(hookSource, /const \[mostrarFiltrosModeracao, setMostrarFiltrosModeracao\] = useState\(false\);/);
-  assert.match(hookSource, /filtrarDenunciasModeracao\(denuncias, statusFiltro, busca\)/);
-  assert.match(hookSource, /filtrarDenunciasPerfisModeracao\([\s\S]*?denunciasPerfis,[\s\S]*?statusFiltro,[\s\S]*?busca/);
+  assert.match(hookSource, /filtrarDenunciasModeracao\(denuncias, statusFiltro, busca, tipoFiltro, motivoFiltro\)/);
+  assert.match(hookSource, /filtrarDenunciasPerfisModeracao\(\s*denunciasPerfis,\s*statusFiltro,\s*busca,\s*tipoFiltro,\s*motivoFiltro/);
   assert.match(hookSource, /window\.setTimeout\(\(\) => \{\s*setMenuDenunciaAbertoId\(""\);\s*\}, 0\);/);
   assert.match(hookSource, /window\.clearTimeout\(fecharMenuTimer\);/);
-  assert.match(hookSource, /\[busca, setMenuDenunciaAbertoId, statusFiltro\]/);
-  assert.match(hookSource, /function limparFiltros\(\) \{[\s\S]*?setStatusFiltro\("todas"\);[\s\S]*?setBusca\(""\);[\s\S]*?setBuscaModeracaoAberta\(false\);[\s\S]*?setMostrarFiltrosModeracao\(false\);/);
+  assert.match(hookSource, /\[busca, motivoFiltro, setMenuDenunciaAbertoId, statusFiltro, tipoFiltro\]/);
+  assert.match(hookSource, /function limparFiltros\(\) \{[\s\S]*?setStatusFiltro\("todas"\);[\s\S]*?setTipoFiltro\("todos"\);[\s\S]*?setMotivoFiltro\(""\);[\s\S]*?setBusca\(""\);[\s\S]*?setBuscaModeracaoAberta\(false\);[\s\S]*?setMostrarFiltrosModeracao\(false\);/);
 });
 
 test("page delegates filters without retaining lifecycle or queries", () => {

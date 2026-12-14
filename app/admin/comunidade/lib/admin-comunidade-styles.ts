@@ -597,7 +597,6 @@ export const adminFiltersSheetOverlayStyle: CSSProperties = {
   padding: 0,
   boxSizing: "border-box",
   overscrollBehavior: "none",
-  touchAction: "none",
 };
 
 export const adminFiltersSheetBackdropStyle: CSSProperties = {
@@ -628,7 +627,7 @@ export const adminFiltersSheetStyle: CSSProperties = {
   overscrollBehavior: "none",
   boxShadow: "0 -18px 50px rgba(0,0,0,0.38)",
   boxSizing: "border-box",
-  touchAction: "none",
+  touchAction: "pan-y",
 };
 
 export const adminFiltersSheetHandleStyle: CSSProperties = {
@@ -651,6 +650,27 @@ export const adminFiltersSheetTitleStyle: CSSProperties = {
   textAlign: "center",
   letterSpacing: "-0.04em",
   ...safeTextStyle,
+};
+
+export const adminFiltersSheetSelectRowStyle: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+  gap: "12px",
+  padding: "0 30px 8px",
+  color: "#FFFFFF",
+  fontSize: "13px",
+};
+
+export const adminFiltersSheetSelectStyle: CSSProperties = {
+  width: "100%",
+  minHeight: "44px",
+  marginTop: "5px",
+  padding: "0 10px",
+  borderRadius: "12px",
+  border: "1px solid rgba(255,255,255,0.3)",
+  background: "var(--historietas-admin-comunidade-bg-page, #000000)",
+  color: "#FFFFFF",
+  colorScheme: "dark",
 };
 
 export const adminFiltersSheetSectionLabelStyle: CSSProperties = {

@@ -9,6 +9,8 @@ export type TipoAlvoDenuncia =
   | "comentario_diario"
   | "perfil";
 
+export const TIPOS_DENUNCIA_PLAGIO: readonly TipoAlvoDenuncia[] = ["obra", "capitulo"];
+
 export type MotivoDenuncia =
   | "conteudo_inadequado"
   | "spam"

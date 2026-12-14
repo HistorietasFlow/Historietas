@@ -2,13 +2,20 @@ import {
   STATUS_DENUNCIAS,
   STATUS_LABEL,
 } from "../lib/admin-comunidade-status-utils";
-import type { StatusFiltroDenuncia } from "../lib/admin-comunidade-filter-utils";
+import {
+  obterMotivosFiltroDenuncia,
+  TIPOS_FILTRO_DENUNCIA,
+  type StatusFiltroDenuncia,
+  type TipoFiltroDenuncia,
+} from "../lib/admin-comunidade-filter-utils";
 import {
   adminFiltersSheetOverlayStyle,
   adminFiltersSheetBackdropStyle,
   adminFiltersSheetStyle,
   adminFiltersSheetHandleStyle,
   adminFiltersSheetTitleStyle,
+  adminFiltersSheetSelectRowStyle,
+  adminFiltersSheetSelectStyle,
   adminFiltersSheetSectionLabelStyle,
   adminFiltersSheetOptionStyle,
   adminFiltersSheetOptionActiveStyle,
@@ -19,17 +26,25 @@ import {
 
 type AdminComunidadeFiltersSheetProps = {
   statusFiltro: StatusFiltroDenuncia;
-  busca: string;
+  tipoFiltro: TipoFiltroDenuncia;
+  motivoFiltro: string;
+  filtrosAtivos: boolean;
   onFechar: () => void;
   onSelecionarStatus: (status: StatusFiltroDenuncia) => void;
+  onSelecionarTipo: (tipo: TipoFiltroDenuncia) => void;
+  onSelecionarMotivo: (motivo: string) => void;
   onLimparFiltros: () => void;
 };
 
 export function AdminComunidadeFiltersSheet({
   statusFiltro,
-  busca,
+  tipoFiltro,
+  motivoFiltro,
+  filtrosAtivos,
   onFechar,
   onSelecionarStatus,
+  onSelecionarTipo,
+  onSelecionarMotivo,
   onLimparFiltros,
 }: AdminComunidadeFiltersSheetProps) {
   return (
@@ -51,6 +66,35 @@ export function AdminComunidadeFiltersSheet({
           Moderação
         </strong>
 
+        <div style={adminFiltersSheetSelectRowStyle}>
+          <label>
+            <span>Tipo</span>
+            <select
+              value={tipoFiltro}
+              onChange={(event) => onSelecionarTipo(event.target.value as TipoFiltroDenuncia)}
+              style={adminFiltersSheetSelectStyle}
+            >
+              {Object.entries(TIPOS_FILTRO_DENUNCIA).map(([tipo, rotulo]) => (
+                <option key={tipo} value={tipo}>{rotulo}</option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            <span>Motivo</span>
+            <select
+              value={motivoFiltro}
+              onChange={(event) => onSelecionarMotivo(event.target.value)}
+              style={adminFiltersSheetSelectStyle}
+            >
+              <option value="">Todos os motivos</option>
+              {obterMotivosFiltroDenuncia(tipoFiltro).map(([codigo, rotulo]) => (
+                <option key={codigo} value={codigo}>{rotulo}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+
         <span style={adminFiltersSheetSectionLabelStyle}>Status</span>
 
         {(["todas", ...STATUS_DENUNCIAS, "arquivadas"] as const).map(
@@ -58,6 +102,7 @@ export function AdminComunidadeFiltersSheet({
             <button
               key={status}
               type="button"
+              aria-pressed={statusFiltro === status}
               onClick={() => {
                 onSelecionarStatus(status);
                 onFechar();
@@ -77,6 +122,7 @@ export function AdminComunidadeFiltersSheet({
               </span>
 
               <span
+                aria-hidden="true"
                 style={
                   statusFiltro === status
                     ? adminFiltersSheetRadioActiveStyle
@@ -89,7 +135,11 @@ export function AdminComunidadeFiltersSheet({
           )
         )}
 
-        {(busca || statusFiltro !== "todas") && (
+        <button type="button" onClick={onFechar} style={adminFiltersSheetClearButtonStyle}>
+          Ver resultados
+        </button>
+
+        {filtrosAtivos && (
           <button
             type="button"
             onClick={onLimparFiltros}
