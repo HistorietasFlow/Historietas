@@ -1,5 +1,13 @@
 # Estado atual
 
+### Melhoria nº 14 — Passkeys no login e nas configurações
+
+Integração local com o cliente compartilhado do Supabase. A flag
+`NEXT_PUBLIC_HISTORIETAS_PASSKEYS` começa desligada. A remoção de uma chave
+preserva as sessões existentes e o encerramento global é uma ação confirmada
+à parte. A ativação gerenciada depende de autorização e de uma decisão sobre
+o RP ID e as origens de produção.
+
 ### Recomendações personalizadas em integração local
 
 Piloto local em Explorar e Ver mais com a RPC autorizada, ordem compartilhada

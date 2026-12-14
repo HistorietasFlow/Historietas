@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import type { HistorietasLanguage } from "../../../lib/i18n";
 import { registrarAceiteTermosPublicacao } from "../../../lib/aceiteTermos";
 import { criarContaLogin } from "../actions/criar-conta-login";
+import { entrarComPasskeyLogin } from "../actions/entrar-com-passkey-login";
 import { entrarComSenhaLogin } from "../actions/entrar-com-senha-login";
 import { finalizarAutenticacaoLogin } from "../actions/finalizar-autenticacao-login";
 import { solicitarRecuperacaoSenhaLogin } from "../actions/solicitar-recuperacao-senha-login";
@@ -25,6 +26,7 @@ type UseLoginSubmitActionParams = {
   aceitouTermos: boolean;
   cientePrivacidade: boolean;
   carregando: boolean;
+  passkeyDisponivel?: boolean;
   salvarProfile: (
     userId: string,
     nomeInformado: string,
@@ -52,6 +54,7 @@ export function useLoginSubmitAction({
   aceitouTermos,
   cientePrivacidade,
   carregando,
+  passkeyDisponivel = false,
   salvarProfile,
   setModo,
   setSenha,
@@ -62,12 +65,18 @@ export function useLoginSubmitAction({
   setAviso,
 }: UseLoginSubmitActionParams) {
   const fluxo = useRef({ ativo: false, versao: 0, enviando: false, redirecionado: false, perfilPendente: "" });
+  const passkeyAbort = useRef<AbortController | null>(null);
   const [continuacaoPendente, setContinuacaoPendente] = useState(false);
+  const [passkeyEmAndamento, setPasskeyEmAndamento] = useState(false);
 
   useEffect(() => {
     const atual = fluxo.current;
     atual.ativo = true;
-    return () => { atual.ativo = false; atual.versao += 1; };
+    return () => {
+      atual.ativo = false;
+      atual.versao += 1;
+      passkeyAbort.current?.abort();
+    };
   }, []);
 
   const capturarNavegacao = useCallback(() => {
@@ -97,7 +106,15 @@ export function useLoginSubmitAction({
 
   async function enviarFormulario(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    await autenticar();
+  }
 
+  async function entrarComPasskey() {
+    if (!passkeyDisponivel || criandoConta || recuperandoSenha) return;
+    await autenticar(new AbortController());
+  }
+
+  async function autenticar(passkey?: AbortController) {
     if (carregando) {
       return;
     }
@@ -107,7 +124,7 @@ export function useLoginSubmitAction({
     setAviso("");
 
     const { emailFinal, nomeFinal } = prepararFormularioLogin(email, nome);
-    const chaveErro = validarFormularioLogin({
+    const chaveErro = passkey ? null : validarFormularioLogin({
       emailFinal,
       nomeFinal,
       senha,
@@ -128,6 +145,10 @@ export function useLoginSubmitAction({
     setContinuacaoPendente(false);
     fluxo.current.enviando = true;
     setCarregando(true);
+    if (passkey) {
+      passkeyAbort.current = passkey;
+      setPasskeyEmAndamento(true);
+    }
 
     try {
       if (recuperandoSenha) {
@@ -201,18 +222,20 @@ export function useLoginSubmitAction({
         return;
       }
 
-      const { data, error } = await entrarComSenhaLogin({
-        emailFinal,
-        senha,
-      });
+      const { data, error } = passkey
+        ? await entrarComPasskeyLogin(passkey.signal)
+        : await entrarComSenhaLogin({
+            emailFinal,
+            senha,
+          });
       if (!vigente()) return;
 
       if (error) {
-        setErro(formatarErroAuth(error, language));
+        setErro(passkey ? t("passkeyFailure") : formatarErroAuth(error, language));
         return;
       }
 
-      if (!data.user) {
+      if (!data?.user || (passkey && !data.session)) {
         setErro(t("sessionNotConfirmed"));
         return;
       }
@@ -220,7 +243,7 @@ export function useLoginSubmitAction({
       const resultadoPerfil = await salvarProfile(
         data.user.id,
         "",
-        data.user.email || emailFinal,
+        data.user.email || (passkey ? "" : emailFinal),
         data.user.user_metadata,
       );
       if (!vigente()) return;
@@ -233,14 +256,18 @@ export function useLoginSubmitAction({
 
       finalizarLogin(data.user.id);
     } catch (error) {
-      if (vigente()) setErro(formatarErroAuth(error, language));
+      if (vigente()) setErro(passkey ? t("passkeyFailure") : formatarErroAuth(error, language));
     } finally {
       if (vigente()) {
         fluxo.current.enviando = false;
         setCarregando(false);
+        if (passkey) {
+          passkeyAbort.current = null;
+          setPasskeyEmAndamento(false);
+        }
       }
     }
   }
 
-  return { enviarFormulario, capturarNavegacao, finalizarLogin, prepararContinuacao, continuacaoPendente, continuarLogin };
+  return { enviarFormulario, entrarComPasskey, passkeyEmAndamento, capturarNavegacao, finalizarLogin, prepararContinuacao, continuacaoPendente, continuarLogin };
 }

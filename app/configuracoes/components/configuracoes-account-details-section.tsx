@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   SettingsInput,
   SettingsRow,
@@ -26,6 +27,7 @@ type ConfiguracoesAccountDetailsSectionProps = {
   onLimparErroUsername: LimparErroUsernameConfiguracoes;
   onSalvar: SalvarConfiguracoes;
   onAbrirSeguranca: AbrirSegurancaConfiguracoes;
+  passkeys?: ReactNode;
 };
 
 export function ConfiguracoesAccountDetailsSection({
@@ -38,9 +40,10 @@ export function ConfiguracoesAccountDetailsSection({
   onLimparErroUsername,
   onSalvar,
   onAbrirSeguranca,
+  passkeys,
 }: ConfiguracoesAccountDetailsSectionProps) {
   if (
-    !deveMostrar(
+    !passkeys && !deveMostrar(
       "conta",
       "nome",
       "username",
@@ -158,6 +161,7 @@ export function ConfiguracoesAccountDetailsSection({
           onClick={onAbrirSeguranca}
         />
       ) : null}
+      {passkeys}
     </SettingsSection>
   );
 }

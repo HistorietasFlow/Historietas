@@ -1,5 +1,19 @@
 # Refatoração da Comunidade
 
+## Conta · chaves de acesso
+
+No laboratório local, use `NEXT_PUBLIC_HISTORIETAS_PASSKEYS=1` com WebAuthn
+habilitado no Supabase descartável. Para `http://localhost:3000`, configure
+o RP ID `localhost` e inclua `http://localhost:3000` entre as origens
+autorizadas do Auth. O valor padrão do aplicativo é `0`.
+
+A tela de login usa a sessão emitida pelo Supabase para sincronizar o perfil
+e aplicar o redirecionamento já existente. Em **Configurações → Sua conta →
+Chaves de acesso**, a conta ativa pode listar, cadastrar e remover chaves.
+Remover uma chave preserva a sessão. Em caso de perda, a pessoa pode usar a
+recuperação por e-mail, remover a chave e acionar **Encerrar todas as sessões**
+para revogar a renovação das sessões abertas. A API do Supabase está em beta.
+
 ## Painel do Autor · próximo capítulo após publicar uma obra
 
 A publicação de uma nova obra registra o atalho na sessão da aba depois
