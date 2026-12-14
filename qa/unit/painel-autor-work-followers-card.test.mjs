@@ -45,10 +45,9 @@ const dependencies = {
     obterStatusPainelAutor: () => "Publicada",
     obraPublicadaComConteudoPainel: () => true,
   },
-  "../lib/painel-autor-route-utils": {
-    criarHrefLeituraCapituloPainel: () => "",
-    criarPerfilAutorHref: () => "/perfil-autor",
-  },
+  "../lib/painel-autor-route-utils": loadApplicationModule(
+    "app/painel-autor/lib/painel-autor-route-utils.ts",
+  ),
   "../lib/painel-autor-reading-progress-utils": {
     obterCapitulosPublicadosPainel: () => [],
   },
@@ -104,7 +103,7 @@ test("card do autor mostra seguidores da obra em mobile e desktop sem dados indi
   }
 });
 
-test("opções da obra publicada reutilizam o deep link de comentários em desktop e mobile", () => {
+test("opções da obra publicada apontam para os comentários e a adição de capítulo em desktop e mobile", () => {
   acoesAbertasNoTeste = true;
   try {
     for (const isDesktop of [false, true]) {
@@ -115,6 +114,7 @@ test("opções da obra publicada reutilizam o deep link de comentários em deskt
         isDesktop, onAbrirArquivo: () => {}, onCompartilhar: () => {}, onExcluirObra: () => {},
       }));
       assert.match(html, /href="\/obra\/obra-teste\?comentarios=1"[^>]*>Ver comentários<\/a>/);
+      assert.match(html, /href="\/adicionar-capitulo\?obraId=obra-1"[^>]*>Adicionar capítulo<\/a>/);
     }
   } finally { acoesAbertasNoTeste = false; }
 });
