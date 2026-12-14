@@ -1285,9 +1285,11 @@ function PerfilAutorPageContent() {
           obrasPerfilAtivo={obrasPerfilAtivo}
           renderBiblioteca={() => (
             <ProfileLibraryPanel
+            key={`${versaoIdentidade}:${usuarioIdLogado}:${perfilAutorId}`}
             abaAtiva={abaBibliotecaPerfil}
             isDesktop={isDesktop}
             onSelect={setAbaBibliotecaPerfil}
+            onFormatChange={() => setBibliotecaMenuAbertoChave("")}
             loading={diarioPerfilCarregando}
             empty={bibliotecaSemItensAtivosPerfilAutor(
               itensBibliotecaAtivos,
