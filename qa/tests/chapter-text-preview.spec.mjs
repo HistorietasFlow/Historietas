@@ -5,9 +5,18 @@ import { createClient } from "@supabase/supabase-js";
 import { authorEmail, authorPassword, destructiveEnabled, hasAuthorCredentials, loginAsAuthor } from "./helpers.mjs";
 
 const textoSalvo = "Rascunho privado original.\n\nEste texto deve permanecer intacto no banco.";
+const tituloEditado = "Um capítulo em edição";
 const textoEditado = Array.from({length: 35}, (_, i) => `Parágrafo ${i + 1}: texto ainda não salvo.`).join("\n\n") +
   "\n\n  Recuo preservado.\n<script>window.previaInsegura=true</script>\n**Texto literal**\nFIM DA PRÉVIA";
 let cliente, obraId, capituloId;
+
+function obterApresentacao(elemento) {
+  return elemento.evaluate((el) => {
+    const {fontFamily, fontSize, fontWeight, lineHeight, letterSpacing, textAlign, whiteSpace} = getComputedStyle(el);
+    return {fontFamily, fontSize, fontWeight, lineHeight, letterSpacing, textAlign, whiteSpace,
+      largura: el.getBoundingClientRect().width};
+  });
+}
 
 test.beforeAll(async () => {
   if (!hasAuthorCredentials || !destructiveEnabled) return;
@@ -49,6 +58,22 @@ for (const [dispositivo, viewport] of [
       expect(["127.0.0.1", "localhost", "[::1]"]).toContain(new URL(baseURL).hostname);
       await page.setViewportSize(viewport);
       await loginAsAuthor(page);
+
+      const leitor = await page.context().newPage();
+      let apresentacaoTitulo, apresentacaoTexto;
+      try {
+        await leitor.setViewportSize({width: 390, height: 844});
+        await leitor.goto(`/ler-capitulo?obraId=${obraId}&capituloId=${capituloId}`);
+        const raiz = leitor.locator("[data-historietas-ler-capitulo-root]");
+        const tituloLeitor = raiz.getByRole("heading", {name: "Rascunho privado", exact: true});
+        const textoLeitor = raiz.locator("article > p").filter({hasText: "Rascunho privado original."});
+        await expect(tituloLeitor).toBeVisible();
+        apresentacaoTitulo = await obterApresentacao(tituloLeitor);
+        apresentacaoTexto = await obterApresentacao(textoLeitor);
+      } finally {
+        await leitor.close();
+      }
+
       await page.goto(`/${modo}-capitulo?obraId=${obraId}${modo === "editar" ? `&capituloId=${capituloId}` : ""}`, {waitUntil: "domcontentloaded"});
       const entrada = page.getByLabel("Texto do capítulo", {exact: true});
       await expect(entrada).toBeVisible();
@@ -60,6 +85,37 @@ for (const [dispositivo, viewport] of [
         if (/\/rest\/v1\/(obras|capitulos)(?:\?|$)/.test(request.url())) consultas.push(request.method());
       });
       await entrada.fill(textoEditado);
+      const titulo = page.getByLabel("Título do capítulo", {exact: true});
+      await titulo.fill(tituloEditado);
+      const abrirMobile = page.getByRole("button", {name: "Prévia no celular", exact: true});
+      await abrirMobile.press("Enter");
+      const dialogo = page.getByRole("dialog", {name: "Prévia no celular"});
+      const voltar = dialogo.getByRole("button", {name: "Voltar à edição"});
+      const leitura = dialogo.getByRole("region", {name: tituloEditado});
+      const cabecalho = leitura.getByRole("heading", {name: tituloEditado});
+      const corpo = leitura.locator("p");
+      await expect(voltar).toBeFocused();
+      expect(await obterApresentacao(cabecalho)).toEqual(apresentacaoTitulo);
+      expect(await obterApresentacao(corpo)).toEqual(apresentacaoTexto);
+      expect(await corpo.textContent()).toBe(textoEditado);
+
+      const axeMobile = await new AxeBuilder({page}).include("dialog[open]").analyze();
+      expect(axeMobile.violations.filter((v) => ["serious", "critical"].includes(v.impact))).toEqual([]);
+      await page.keyboard.press("Tab");
+      await expect(leitura).toBeFocused();
+      await page.keyboard.press("End");
+      await expect.poll(() => leitura.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThanOrEqual(1);
+      await page.keyboard.press("Escape");
+      await expect(dialogo).toBeHidden();
+      await expect(abrirMobile).toBeFocused();
+      await abrirMobile.press("Space");
+      await expect(voltar).toBeFocused();
+      await voltar.press("Enter");
+      await expect(dialogo).toBeHidden();
+      await expect(abrirMobile).toBeFocused();
+      await expect(titulo).toHaveValue(tituloEditado);
+      await expect(entrada).toHaveValue(textoEditado);
+
       const abrir = page.getByRole("button", {name: "Ler prévia completa", exact: true});
       const textoId = await abrir.getAttribute("aria-controls");
       expect(textoId).toBeTruthy();
@@ -90,6 +146,7 @@ for (const [dispositivo, viewport] of [
         window.dispatchEvent(new StorageEvent("storage", {key: "historietas-idioma", newValue: "en"}));
       });
       await expect(page.getByRole("button", {name: "Read full preview", exact: true})).toBeVisible();
+      await expect(page.getByRole("button", {name: "Mobile preview", exact: true})).toBeVisible();
       await expect(previa).toHaveText("Ler capítulo");
       await page.getByRole("button", {name: "Read full preview", exact: true}).click();
       await expect(page.getByRole("button", {name: "Collapse preview", exact: true})).toHaveAttribute("aria-expanded", "true");
@@ -97,6 +154,7 @@ for (const [dispositivo, viewport] of [
         localStorage.setItem("historietas-idioma", "es");
         window.dispatchEvent(new StorageEvent("storage", {key: "historietas-idioma", newValue: "es"}));
       });
+      await expect(page.getByRole("button", {name: "Vista previa en el móvil", exact: true})).toBeVisible();
       await page.getByRole("button", {name: "Contraer vista previa", exact: true}).click();
       await expect(page.getByRole("button", {name: "Leer vista previa completa", exact: true})).toHaveAttribute("aria-expanded", "false");
       await expect(previa).toHaveText("Ler capítulo");
