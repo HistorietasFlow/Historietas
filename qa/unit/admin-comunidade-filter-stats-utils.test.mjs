@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import typescript from "typescript";
+import { loadApplicationModule } from "../helpers/load-application-module.mjs";
 
 const filterSource = readFileSync(
   new URL(
@@ -29,42 +29,8 @@ const moderationFiltersHookSource = readFileSync(
   "utf8",
 );
 
-function normalizarTexto(valor) {
-  return String(valor)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
-
-function importarModuloTypescript(source) {
-  const javascript = typescript.transpileModule(source, {
-    compilerOptions: {
-      module: typescript.ModuleKind.ESNext,
-      target: typescript.ScriptTarget.ES2022,
-    },
-  }).outputText;
-
-  return import(
-    `data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`,
-  );
-}
-
-const filterUtils = await importarModuloTypescript(
-  filterSource
-    .replace(
-      'import { normalizarTexto } from "../../../../lib/utils";',
-      `const normalizarTexto = ${normalizarTexto.toString()};`,
-    )
-    .replace(
-      /import \{\n  formatarMotivoDenunciaPerfil,\n\} from ".\/admin-comunidade-report-label-utils";/,
-      `const formatarMotivoDenunciaPerfil = (motivo) =>
-        ({ ofensivo: "Conteúdo ofensivo" })[motivo] ||
-        motivo ||
-        "Denúncia de perfil";`,
-    ),
-);
-const statsUtils = await importarModuloTypescript(statsSource);
+const filterUtils = loadApplicationModule("app/admin/comunidade/lib/admin-comunidade-filter-utils.ts");
+const statsUtils = loadApplicationModule("app/admin/comunidade/lib/admin-comunidade-stats-utils.ts");
 
 function criarDenuncia(overrides = {}) {
   return {
@@ -106,6 +72,48 @@ function criarDenunciaPerfil(overrides = {}) {
     ...overrides,
   };
 }
+
+test("Comentários combina as quatro origens com motivo, status e busca", () => {
+  const comentarios = ["comentario", "comentario_obra", "comentario_capitulo", "comentario_diario"];
+  const denuncias = [
+    ...comentarios.map((alvoTipo) => criarDenuncia({ id: alvoTipo, alvoTipo, motivo: "Spam", detalhe: "Sinal único" })),
+    criarDenuncia({ id: "post", motivo: "Spam", detalhe: "Sinal único" }),
+    criarDenuncia({ id: "outro-motivo", alvoTipo: "comentario", motivo: "Outro" }),
+    criarDenuncia({ id: "resolvida", alvoTipo: "comentario", status: "resolvida" }),
+    criarDenuncia({ id: "arquivada", alvoTipo: "comentario_diario", arquivada: true }),
+  ];
+
+  assert.deepEqual(
+    filterUtils.filtrarDenunciasModeracao(denuncias, "pendente", "sinal unico", "comentarios", "spam").map(({id}) => id),
+    comentarios,
+  );
+  assert.deepEqual(
+    filterUtils.filtrarDenunciasModeracao(denuncias, "arquivadas", "", "comentarios", "spam").map(({id}) => id),
+    ["arquivada"],
+  );
+});
+
+test("motivos disponíveis seguem os tipos e códigos que o painel recebe", () => {
+  const motivos = (tipo) => new Map(filterUtils.obterMotivosFiltroDenuncia(tipo));
+  assert.equal(motivos("perfil").get("perfil_falso"), "Perfil falso");
+  assert.equal(motivos("todos").get("spam"), "Spam");
+  assert.ok(motivos("todos").has("perfil_falso"));
+  for (const tipo of ["post", "comentarios", "diario_anotacao"]) {
+    assert.ok(motivos(tipo).has("spam"));
+    assert.ok(!motivos(tipo).has("plagio_direitos_autorais"));
+    assert.ok(!motivos(tipo).has("perfil_falso"));
+  }
+  for (const tipo of ["obra", "capitulo"]) assert.ok(motivos(tipo).has("plagio_direitos_autorais"));
+
+  const perfis = [criarDenunciaPerfil({ id: "falso", motivo: "perfil_falso" }), criarDenunciaPerfil()];
+  assert.deepEqual(
+    filterUtils.filtrarDenunciasPerfisModeracao(perfis, "todas", "", "perfil", "perfil_falso").map(({id}) => id),
+    ["falso"],
+  );
+  assert.deepEqual(filterUtils.filtrarDenunciasPerfisModeracao(perfis, "todas", "", "comentarios", "spam"), []);
+  assert.deepEqual(filterUtils.filtrarDenunciasPerfisModeracao(perfis, "arquivadas", "", "perfil", "perfil_falso"), []);
+  assert.deepEqual(filterUtils.filtrarDenunciasModeracao([criarDenuncia()], "todas", "", "perfil"), []);
+});
 
 test("filtros de denúncias preservam status, arquivamento e busca normalizada", () => {
   const denuncias = [
@@ -307,11 +315,11 @@ test("Admin Comunidade preserva useMemo e delega filtros e totais", () => {
   );
   assert.match(
     moderationFiltersHookSource,
-    /const denunciasFiltradas = useMemo\(\s*\(\) => filtrarDenunciasModeracao\(denuncias, statusFiltro, busca\),\s*\[busca, denuncias, statusFiltro\]/,
+    /const denunciasFiltradas = useMemo\(\s*\(\) => filtrarDenunciasModeracao\(denuncias, statusFiltro, busca, tipoFiltro, motivoFiltro\),\s*\[busca, denuncias, motivoFiltro, statusFiltro, tipoFiltro\]/,
   );
   assert.match(
     moderationFiltersHookSource,
-    /const denunciasPerfisFiltradas = useMemo\([\s\S]*?filtrarDenunciasPerfisModeracao\([\s\S]*?\[busca, denunciasPerfis, statusFiltro\]/,
+    /const denunciasPerfisFiltradas = useMemo\([\s\S]*?filtrarDenunciasPerfisModeracao\([\s\S]*?\[busca, denunciasPerfis, motivoFiltro, statusFiltro, tipoFiltro\]/,
   );
 
   for (const source of [filterSource, statsSource]) {

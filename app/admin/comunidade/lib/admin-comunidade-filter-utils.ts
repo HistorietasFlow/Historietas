@@ -1,6 +1,10 @@
 import { normalizarTexto } from "../../../../lib/utils";
+import { TIPOS_DENUNCIA_PLAGIO } from "../../../../components/denuncia-types";
 import {
   formatarMotivoDenunciaPerfil,
+  MOTIVOS_DENUNCIA_CONTEUDO_LABEL,
+  MOTIVOS_DENUNCIA_PERFIL_LABEL,
+  type TipoAlvoDenuncia,
 } from "./admin-comunidade-report-label-utils";
 import type {
   StatusDenuncia,
@@ -12,13 +16,53 @@ export type StatusFiltroDenuncia =
   | "todas"
   | "arquivadas";
 
+export const TIPOS_FILTRO_DENUNCIA = {
+  todos: "Todos os tipos",
+  obra: "Obras",
+  capitulo: "Capítulos",
+  comentarios: "Comentários",
+  perfil: "Perfis",
+  post: "Publicações da Comunidade",
+  diario_anotacao: "Anotações do Diário",
+};
+
+export type TipoFiltroDenuncia = keyof typeof TIPOS_FILTRO_DENUNCIA;
+
+const TIPOS_COMENTARIO = new Set<TipoAlvoDenuncia>([
+  "comentario",
+  "comentario_obra",
+  "comentario_capitulo",
+  "comentario_diario",
+]);
+
+export function obterMotivosFiltroDenuncia(tipo: TipoFiltroDenuncia) {
+  if (tipo === "todos") {
+    return Object.entries({ ...MOTIVOS_DENUNCIA_CONTEUDO_LABEL, ...MOTIVOS_DENUNCIA_PERFIL_LABEL });
+  }
+
+  if (tipo === "perfil") return Object.entries(MOTIVOS_DENUNCIA_PERFIL_LABEL);
+
+  return Object.entries(MOTIVOS_DENUNCIA_CONTEUDO_LABEL).filter(
+    ([codigo]) => codigo !== "plagio_direitos_autorais" ||
+      TIPOS_DENUNCIA_PLAGIO.some((alvo) => alvo === tipo),
+  );
+}
+
+function motivoCombina(motivo: string, filtro: string, rotulos: Record<string, string>) {
+  if (!filtro) return true;
+  if (!Object.hasOwn(rotulos, filtro)) return false;
+
+  const normalizado = normalizarTexto(motivo);
+  return normalizado === filtro || normalizado === normalizarTexto(rotulos[filtro]);
+}
+
 type DenunciaModeracaoFiltravel = {
   arquivada: boolean;
   status: StatusDenuncia;
   motivo: string;
   detalhe: string;
   denuncianteNome: string;
-  alvoTipo: string;
+  alvoTipo: TipoAlvoDenuncia;
   alvoResumo: string;
   alvoAutor: string;
   alvoAutorId: string;
@@ -57,10 +101,21 @@ export function filtrarDenunciasModeracao<
   denuncias: readonly T[],
   statusFiltro: StatusFiltroDenuncia,
   busca: string,
+  tipoFiltro: TipoFiltroDenuncia = "todos",
+  motivoFiltro = "",
 ) {
   const buscaNormalizada = normalizarTexto(busca);
 
   return denuncias.filter((denuncia) => {
+    const tipoCombina = tipoFiltro === "todos" || (
+      tipoFiltro === "comentarios"
+        ? TIPOS_COMENTARIO.has(denuncia.alvoTipo)
+        : tipoFiltro === denuncia.alvoTipo
+    );
+    if (!tipoCombina || !motivoCombina(denuncia.motivo, motivoFiltro, MOTIVOS_DENUNCIA_CONTEUDO_LABEL)) {
+      return false;
+    }
+
     const arquivada = denuncia.arquivada;
 
     if (statusFiltro === "arquivadas") {
@@ -119,6 +174,8 @@ export function filtrarDenunciasPerfisModeracao<
   denunciasPerfis: readonly T[],
   statusFiltro: StatusFiltroDenuncia,
   busca: string,
+  tipoFiltro: TipoFiltroDenuncia = "todos",
+  motivoFiltro = "",
 ) {
   const buscaNormalizada = normalizarTexto(busca);
   const statusPerfilCorrespondente: StatusDenunciaPerfil | null =
@@ -132,11 +189,15 @@ export function filtrarDenunciasPerfisModeracao<
             ? "ignorada"
             : null;
 
-  if (statusFiltro === "arquivadas") {
+  if (statusFiltro === "arquivadas" || (tipoFiltro !== "todos" && tipoFiltro !== "perfil")) {
     return [];
   }
 
   return denunciasPerfis.filter((denuncia) => {
+    if (!motivoCombina(denuncia.motivo, motivoFiltro, MOTIVOS_DENUNCIA_PERFIL_LABEL)) {
+      return false;
+    }
+
     if (
       statusPerfilCorrespondente &&
       denuncia.status !== statusPerfilCorrespondente

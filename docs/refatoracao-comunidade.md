@@ -3413,3 +3413,12 @@ reaplicação de SQL ou reparo do histórico remoto para essas duas versões.
 Em 18/11/2026, após alinhar esse par, a comparação de todos os timestamps ainda
 mostrava 40 exclusivos do Git e 39 exclusivos do histórico de produção.
 O próximo `db push` geral depende de uma reconciliação separada.
+
+## Admin Comunidade — filtros de triagem
+
+No painel Moderação, Tipo e Motivo refinam os registros já carregados junto
+com a busca e o status. Comentários reúne as denúncias de publicações, obras,
+capítulos e Diário. Os motivos de perfil e de conteúdo vêm dos rótulos usados
+nos cartões. Plágio fica disponível para obras e capítulos. A escolha de um
+tipo limpa somente um motivo incompatível. Limpar filtros restaura a lista
+ativa. Denúncias arquivadas continuam disponíveis pelo status Arquivadas.

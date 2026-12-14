@@ -115,6 +115,11 @@ export default function AdminComunidadePage() {
   const {
     statusFiltro,
     setStatusFiltro,
+    tipoFiltro,
+    selecionarTipoFiltro,
+    motivoFiltro,
+    setMotivoFiltro,
+    filtrosAtivos,
     busca,
     setBusca,
     buscaModeracaoAberta,
@@ -417,6 +422,7 @@ export default function AdminComunidadePage() {
                 <button
                   key={status}
                   type="button"
+                  aria-pressed={statusFiltro === status}
                   onClick={() => setStatusFiltro(status)}
                   style={
                     statusFiltro === status
@@ -433,7 +439,7 @@ export default function AdminComunidadePage() {
               ))}
             </div>
 
-            {(busca || statusFiltro !== "todas") && (
+            {filtrosAtivos && (
               <button type="button" onClick={limparFiltros} style={clearButtonStyle}>
                 Limpar filtros
               </button>
@@ -444,9 +450,13 @@ export default function AdminComunidadePage() {
         {mostrarFiltrosModeracao && (
           <AdminComunidadeFiltersSheet
             statusFiltro={statusFiltro}
-            busca={busca}
+            tipoFiltro={tipoFiltro}
+            motivoFiltro={motivoFiltro}
+            filtrosAtivos={filtrosAtivos}
             onFechar={() => setMostrarFiltrosModeracao(false)}
             onSelecionarStatus={(status) => setStatusFiltro(status)}
+            onSelecionarTipo={selecionarTipoFiltro}
+            onSelecionarMotivo={setMotivoFiltro}
             onLimparFiltros={limparFiltros}
           />
         )}
@@ -495,13 +505,15 @@ export default function AdminComunidadePage() {
           </section>
         )}
 
-        <section style={summaryStyle}>
-          <strong style={summaryTitleStyle}>
-            {denunciasFiltradas.length === 1
-              ? "1 denúncia de conteúdo encontrada"
-              : `${denunciasFiltradas.length} denúncias de conteúdo encontradas`}
-          </strong>
-        </section>
+        {tipoFiltro !== "perfil" && (
+          <section style={summaryStyle}>
+            <strong style={summaryTitleStyle}>
+              {denunciasFiltradas.length === 1
+                ? "1 denúncia de conteúdo encontrada"
+                : `${denunciasFiltradas.length} denúncias de conteúdo encontradas`}
+            </strong>
+          </section>
+        )}
 
         <section style={listStyle}>
           {denunciasFiltradas.length > 0 ? (
@@ -558,7 +570,7 @@ export default function AdminComunidadePage() {
                 />
               );
             })
-          ) : (
+          ) : denunciasPerfisFiltradas.length === 0 && (
             <p
               style={{
                 margin: "10px 0 0",
