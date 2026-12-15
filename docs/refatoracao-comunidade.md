@@ -3476,3 +3476,10 @@ A fileira de formatos usa os mesmos itens autorizados que já compõem a
 aba ativa. Todos mantém a ordem original e inclui obras sem formato. Ao
 trocar de aba, um formato disponível permanece selecionado. Se ele faltar
 na nova aba, a seleção volta para Todos. O filtro fica no estado da interface.
+
+## Storage — cota na gravação final
+
+A gravação definitiva de objetos de usuários em avatares, capas públicas e
+anexos usa a mesma trava e a mesma projeção de cota que as reservas. O Storage
+recusa a gravação quando uma reserva concorrente já ocupou a vaga. As políticas
+de acesso e os limites existentes permanecem os mesmos.
