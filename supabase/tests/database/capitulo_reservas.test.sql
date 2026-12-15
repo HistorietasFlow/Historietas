@@ -18,6 +18,10 @@ insert into public.capitulos(id,obra_id,user_id,titulo,ordem,publicado) values
 select ok(not has_function_privilege('anon','public.reservar_pagina_capitulo(uuid,bigint,uuid,text)','EXECUTE'), 'anon sem RPC de reserva');
 select ok(not has_function_privilege('service_role','public.reservar_pagina_capitulo(uuid,bigint,uuid,text)','EXECUTE'), 'service role nao assume identidade');
 select ok(not has_function_privilege('authenticated','historietas_privado.objetos_storage_com_reservas()','EXECUTE'), 'ledger global privado');
+select ok(not has_function_privilege('anon','historietas_privado.upload_storage_dentro_cota_usuario(uuid,text,text,text,uuid)','EXECUTE')
+  and not has_function_privilege('authenticated','historietas_privado.upload_storage_dentro_cota_usuario(uuid,text,text,text,uuid)','EXECUTE')
+  and not has_function_privilege('service_role','historietas_privado.upload_storage_dentro_cota_usuario(uuid,text,text,text,uuid)','EXECUTE'),
+  'checagem interna com usuario explicito nao pode ser chamada via role da API');
 select ok(not has_table_privilege('authenticated','historietas_privado.capitulo_uploads_pendentes','INSERT'), 'sem INSERT direto');
 select ok(not has_table_privilege('authenticated','historietas_privado.capitulo_uploads_pendentes','UPDATE'), 'sem UPDATE direto');
 select ok(not has_table_privilege('authenticated','historietas_privado.capitulo_uploads_pendentes','SELECT'), 'sem listagem privada');
@@ -65,6 +69,27 @@ select ok(not historietas_privado.upload_storage_dentro_cota('arquivos-obras',
  'e9100000-0000-4000-8000-000000000001/novo','1',null),'reserva + 29 legados bloqueiam objeto 31');
 select throws_ok($$select public.reservar_pagina_capitulo('e9300000-0000-4000-8000-000000000001',0,
  gen_random_uuid(),'image/png')$$,'54000',null,'reserva respeita teto 30 compartilhado');
+
+-- A gravação final do Storage tem dono no objeto e nenhum sub nos claims.
+savepoint commit_storage;
+select set_config('request.jwt.claim.sub','',true);
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+set local role service_role;
+select throws_ok($$
+  insert into storage.objects(bucket_id,name,owner_id,metadata)
+  values ('arquivos-obras','e9100000-0000-4000-8000-000000000001/novo',
+    'e9100000-0000-4000-8000-000000000001','{"size":1}')
+  on conflict (name,bucket_id) do update set metadata=excluded.metadata
+$$,'42501','Cota do Storage excedida.','commit do Storage respeita ultima vaga ja reservada');
+select lives_ok($$
+  insert into storage.objects(bucket_id,name,owner_id,metadata)
+  values ('arquivos-obras','e9100000-0000-4000-8000-000000000001/legado-1',
+    'e9100000-0000-4000-8000-000000000001','{"size":1}')
+  on conflict (name,bucket_id) do update
+    set owner_id=excluded.owner_id, metadata=excluded.metadata
+$$,'commit do Storage permite substituir arquivo existente com cota cheia');
+rollback to commit_storage;
+
 select set_config('request.jwt.claim.sub','e9100000-0000-4000-8000-000000000002',true);
 select ok(historietas_privado.upload_storage_dentro_cota('arquivos-obras',
  'e9100000-0000-4000-8000-000000000002/novo','1',null),'cota individual de A nao e atribuida a B');
