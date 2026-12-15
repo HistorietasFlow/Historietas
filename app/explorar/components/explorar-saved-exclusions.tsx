@@ -4,30 +4,15 @@ import { normalizarTagCatalogo } from "../../../lib/catalogo-tag";
 import type { HistorietasLanguage } from "../../../lib/i18n";
 import { categorias } from "../lib/explorar-categories";
 import { explorarModalClearButtonStyle } from "../lib/explorar-layout-styles";
+import { criarStorageKeyUsuarioExplorar } from "../lib/explorar-local-storage";
 import {
-  criarStorageKeyUsuarioExplorar,
-  lerStorageUsuarioExplorar,
-} from "../lib/explorar-local-storage";
+  EXCLUSOES_SALVAS_STORAGE_KEY,
+  lerExclusoesSalvas,
+  type ExclusoesSalvas,
+} from "../lib/explorar-saved-exclusions";
 import { traduzirGeneroExplorar, traduzirTextoExplorar } from "../lib/explorar-translations";
 
-const STORAGE_KEY = "historietas-explorar-exclusoes-salvas";
 const buttonStyle = { ...explorarModalClearButtonStyle, width: "100%", marginTop: 0 };
-
-type Exclusoes = { genero: string; tag: string };
-
-function lerExclusoesSalvas(usuarioId: string): Exclusoes | null {
-  const texto = lerStorageUsuarioExplorar(STORAGE_KEY, usuarioId);
-  if (!texto) return null;
-
-  try {
-    const valor: Partial<Record<keyof Exclusoes, unknown>> | null = JSON.parse(texto);
-    const genero = normalizarGeneroExcluido(typeof valor?.genero === "string" ? valor.genero : "");
-    const tag = normalizarTagCatalogo(typeof valor?.tag === "string" ? valor.tag : "");
-    return genero || tag ? { genero, tag } : null;
-  } catch {
-    return null;
-  }
-}
 
 type Props = {
   usuarioId: string;
@@ -40,7 +25,7 @@ type Props = {
 export function ExplorarSavedExclusions({
   usuarioId, language, generoExcluido, tagExcluida, onReaplicar,
 }: Props) {
-  const chave = criarStorageKeyUsuarioExplorar(STORAGE_KEY, usuarioId);
+  const chave = criarStorageKeyUsuarioExplorar(EXCLUSOES_SALVAS_STORAGE_KEY, usuarioId);
   const [salvas, setSalvas] = useState(() => lerExclusoesSalvas(usuarioId));
   const [erro, setErro] = useState(false);
   const grupoRef = useRef<HTMLElement>(null);
@@ -63,7 +48,7 @@ export function ExplorarSavedExclusions({
     return () => window.removeEventListener("storage", sincronizar);
   }, [chave, usuarioId]);
 
-  function persistir(exclusoes: Exclusoes | null) {
+  function persistir(exclusoes: ExclusoesSalvas | null) {
     try {
       if (exclusoes) {
         localStorage.setItem(chave, JSON.stringify(exclusoes));
@@ -76,6 +61,16 @@ export function ExplorarSavedExclusions({
     } catch {
       setErro(true);
     }
+  }
+
+  function salvar() {
+    persistir({ ...atuais, aplicarAoAbrir: lerExclusoesSalvas(usuarioId)?.aplicarAoAbrir ?? false });
+  }
+
+  function alternarAplicacaoAoAbrir(aplicarAoAbrir: boolean) {
+    const exclusoes = lerExclusoesSalvas(usuarioId);
+    if (exclusoes) persistir({ ...exclusoes, aplicarAoAbrir });
+    else setSalvas(null);
   }
 
   function reaplicar() {
@@ -102,7 +97,16 @@ export function ExplorarSavedExclusions({
           </>
         ) : traduzirTextoExplorar("Nenhuma exclusão salva neste navegador.", language)}
       </div>
-      <button type="button" style={buttonStyle} disabled={!atuais.genero && !atuais.tag} onClick={() => persistir(atuais)}>
+      <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44, fontSize: 14 }}>
+        <input
+          type="checkbox"
+          checked={salvas?.aplicarAoAbrir ?? false}
+          disabled={!salvas}
+          onChange={(event) => alternarAplicacaoAoAbrir(event.target.checked)}
+        />
+        {traduzirTextoExplorar("Aplicar ao abrir o Explorar", language)}
+      </label>
+      <button type="button" style={buttonStyle} disabled={!atuais.genero && !atuais.tag} onClick={salvar}>
         {traduzirTextoExplorar("Salvar exclusões", language)}
       </button>
       {salvas && (

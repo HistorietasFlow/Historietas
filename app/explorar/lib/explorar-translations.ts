@@ -56,6 +56,7 @@ const EXPLORAR_UI_TRANSLATIONS: Record<string, ExplorarTranslationEntry> = {
   "Nenhuma exclusão salva neste navegador.": { en: "No exclusions saved in this browser.", es: "No hay exclusiones guardadas en este navegador." },
   "Salvar exclusões": { en: "Save exclusions", es: "Guardar exclusiones" },
   "Reaplicar exclusões": { en: "Reapply exclusions", es: "Volver a aplicar exclusiones" },
+  "Aplicar ao abrir o Explorar": { en: "Apply when opening Explore", es: "Aplicar al abrir Explorar" },
   "Apagar exclusões salvas": { en: "Delete saved exclusions", es: "Borrar exclusiones guardadas" },
   "Não foi possível atualizar as exclusões neste navegador.": { en: "Could not update exclusions in this browser.", es: "No se pudieron actualizar las exclusiones en este navegador." },
   "Oculta obras com esta tag completa. Deixe vazio para não excluir.": { en: "Hides works with this complete tag. Leave empty to exclude nothing.", es: "Oculta obras con esta etiqueta completa. Deja vacío para no excluir." },
