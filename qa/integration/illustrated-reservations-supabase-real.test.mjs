@@ -195,6 +195,9 @@ test("reservas reais: identidade, Storage legado e concorrencia na ultima vaga",
     ]);
     if (!reservation.error) track(reservation);
     assert.equal([reservation, upload].filter((result) => !result.error).length, 1);
+    assert.equal(sql(env.container, `select count(*)
+      from historietas_privado.objetos_storage_com_reservas()
+      where bucket_id='arquivos-obras' and name like '${AUTHOR}/%';`), "30");
   });
   await t.test("expiracao libera so reserva, e retry antigo nunca renova", async () => {
     // Fixture antiga inserida pelo administrador SQL, sem esperar 15 minutos ou

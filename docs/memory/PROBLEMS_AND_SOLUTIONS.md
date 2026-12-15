@@ -223,9 +223,16 @@ Uma injeção de falha na asserção, somente em memória, comprovou o teardown:
 expiração, isolamento de sessão, ledger/quotas e pré-validação passaram depois
 da falha intencional, sem alterar o teste versionado nem aplicar retries.
 
-Não afrouxar quotas, RLS, locks ou a asserção para aprovar a CI. A correção da
-garantia de quota no fluxo legado exige avaliação dedicada do backend/ponto de
-commit; não improvisar escrita em `storage.objects` ou upgrade de Storage.
+A CI da #2388 reproduziu a aceitação dupla no passo de reservas e Storage.
+A migration `20261215173149` mantém o RLS na admissão e reaplica a projeção de
+cota na transação definitiva do Storage, com a identidade do usuário em
+`owner_id` e a mesma trava das reservas. A gravação é recusada se a vaga
+já tiver sido reservada. O pgTAP cobre a gravação com role de serviço após
+uma reserva e a substituição com cota cheia. O teste concorrente pela API
+confere também o total persistido de 30 itens.
+
+Ao atualizar o Storage, validar de novo o contrato de identidade na gravação
+final e a disputa pela última vaga, com os mesmos limites e políticas.
 Uploads ilustrados e sua publicação/limpeza continuam suspensos. A garantia
 exigida pelo teste permanece uma pendência, independentemente de passes ocasionais.
 
