@@ -1,5 +1,6 @@
 import { slugRotaObra } from "../../obra/[slug]/lib/obra-public-snapshot";
-import { confirmarRevisaoDownloadPiloto, downloadsHabilitadosNoServidor, lerPacoteDownloadPiloto, montarPlanoDownloadPiloto } from "../../../lib/server/downloads-piloto";
+import { downloadsAtivos } from "../../../lib/downloads-piloto";
+import { confirmarRevisaoDownloadPiloto, lerPacoteDownloadPiloto, montarPlanoDownloadPiloto } from "../../../lib/server/downloads-piloto";
 import { DownloadExcedeLimite, responderLimiteDownload, responderPacoteDownload } from "../../../lib/server/downloads-piloto-pacote.mjs";
 import { criarSupabaseServerClient } from "../../../lib/supabase/server";
 import { erroExigeLimpezaSessaoLocal, obterChaveSessaoSupabase } from "../../../lib/supabase/session-recovery.mjs";
@@ -14,7 +15,7 @@ const headers = {
 const responder = (valor: unknown, status = 200) => Response.json(valor, { status, headers });
 
 export async function GET(request: Request) {
-  if (!downloadsHabilitadosNoServidor()) return responder({ estado: "desativado" }, 404);
+  if (!downloadsAtivos) return responder({ estado: "desativado" }, 404);
 
   try {
     const cliente = await criarSupabaseServerClient();

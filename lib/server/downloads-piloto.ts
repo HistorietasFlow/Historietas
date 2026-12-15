@@ -6,21 +6,13 @@ import { carregarTodasPaginasSupabase } from "../supabase/paginacao.mjs";
 import { criarSupabasePublicClient } from "../supabase/public";
 import { criarSupabaseServerClient } from "../supabase/server";
 import { lerProjecaoPublicaObra } from "./agendamento/ler-projecao-publica";
-import { downloadsPilotoAtivo } from "../downloads-piloto";
+import { downloadsAtivos } from "../downloads-piloto";
 import { normalizarTexto } from "../utils";
 import { DownloadExcedeLimite, LIMITE_DOWNLOAD_BYTES } from "./downloads-piloto-pacote.mjs";
 
 type Cliente = Awaited<ReturnType<typeof criarSupabaseServerClient>>;
 type Capitulo = { id: string; ordem: number; titulo: string; texto: string };
 type Plano = { snapshot: SnapshotObraPublica; capitulos: SnapshotObraPublica["capitulos"]; versao: string };
-
-export function downloadsHabilitadosNoServidor() {
-  if (!downloadsPilotoAtivo || process.env.VERCEL) return false;
-  try {
-    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
-    return ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  } catch { return false; }
-}
 
 export function obraPublicaDeTexto(snapshot: SnapshotObraPublica) {
   const formato = normalizarTexto(snapshot.obra.formato);
@@ -36,7 +28,7 @@ async function autorPermite(cliente: Cliente, snapshot: SnapshotObraPublica) {
 }
 
 export async function oferecerDownloadPiloto(snapshot: SnapshotObraPublica) {
-  if (!downloadsHabilitadosNoServidor() || !obraPublicaDeTexto(snapshot)) return false;
+  if (!downloadsAtivos || !obraPublicaDeTexto(snapshot)) return false;
   try {
     const cliente = criarSupabasePublicClient({
       fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),

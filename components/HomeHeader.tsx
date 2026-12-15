@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Dispatch, SetStateAction } from "react";
-import { downloadsPilotoAtivo } from "../lib/downloads-piloto";
+import { downloadsAtivos } from "../lib/downloads-piloto";
 import {
   desktopActiveLinkStyle,
   desktopHeaderActionsStyle,
@@ -90,7 +90,7 @@ export default function HomeHeader({
               Seguindo
             </Link>
 
-            {downloadsPilotoAtivo && (
+            {downloadsAtivos && (
               <a href="/downloads" className="historietas-home-desktop-link" style={desktopLinkStyle}>
                 Downloads
               </a>

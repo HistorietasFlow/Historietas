@@ -1,6 +1,6 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
-import { downloadsPilotoAtivo } from "./lib/downloads-piloto";
+import { habilitarDownloadsNoBuild } from "./lib/downloads-ambiente";
 
 const allowedDevOrigins: NonNullable<NextConfig["allowedDevOrigins"]> = [
   "192.168.15.5",
@@ -40,6 +40,7 @@ const recomendacoesProducao =
   process.env.VERCEL_GIT_COMMIT_REF === "main" &&
   process.env.HISTORIETAS_RECOMENDACOES_PRODUCAO === "1" &&
   (supabaseUrl === origemProducao || supabaseUrl === origemProducao + "/");
+const downloadsHabilitados = habilitarDownloadsNoBuild(process.env);
 
 if (supabaseUrl) {
   try {
@@ -63,9 +64,10 @@ const nextConfig: NextConfig = {
     // O navegador recebe só a origem pública validada durante o build.
     HISTORIETAS_RECOMENDACOES_ORIGEM_PREVIEW: recomendacoesPreview ? origemHomologacao : "",
     HISTORIETAS_RECOMENDACOES_ORIGEM_PRODUCAO: recomendacoesProducao ? origemProducao : "",
+    HISTORIETAS_DOWNLOADS_BUILD: downloadsHabilitados ? "1" : "0",
   },
   poweredByHeader: false,
-  ...(downloadsPilotoAtivo && !process.env.VERCEL ? {
+  ...(downloadsHabilitados ? {
     async rewrites() {
       return [{ source: "/downloads", destination: "/downloads-offline/index.html" }];
     },

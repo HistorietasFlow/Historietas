@@ -39,7 +39,7 @@ import {
   titleHeaderStyle,
 } from "./styles/editar-obra-layout-styles";
 import type { AvisoConteudo18 } from "../../lib/historietasAdultContent";
-import { downloadsPilotoAtivo } from "../../lib/downloads-piloto";
+import { downloadsAtivos } from "../../lib/downloads-piloto";
 import { useEditarObraDesktopMode } from "./hooks/useEditarObraDesktopMode";
 import { useEditarObraInitialLoad } from "./hooks/use-editar-obra-initial-load";
 import { useEditarObraAssetActions } from "./hooks/use-editar-obra-asset-actions";
@@ -370,7 +370,7 @@ function EditarObraPageContent() {
             />
 
             <EditarObraEditorialField editorial={editorial} idioma={language} processando={processando} onAlterar={marcarAlteracao} />
-            {downloadsPilotoAtivo && (
+            {downloadsAtivos && (
               <EditarObraDownloadOfflineField key={obraId} obraId={obraId} idioma={language} />
             )}
 
