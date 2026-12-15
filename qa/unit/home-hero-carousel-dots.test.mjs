@@ -32,8 +32,20 @@ test("HomeHeroCarouselDots preserva os indicadores desktop e mobile", () => {
   assert.match(componente, /aria-label=\{`Mostrar \$\{obra\.titulo\}`\}/);
   assert.match(componente, /index === activeIndex/);
   assert.match(componente, /isDesktop \? desktopHeroDotsStyle : mobileHeroDotsStyle/);
-  assert.match(componente, /\? desktopHeroDotActiveStyle\s*:\s*mobileHeroDotActiveStyle/);
-  assert.match(componente, /\? desktopHeroDotStyle\s*:\s*mobileHeroDotStyle/);
+  assert.match(componente, /\? desktopHeroDotActiveStyle\s*:\s*desktopHeroDotStyle/);
+  assert.match(componente, /\? mobileHeroButtonActiveStyle\s*:\s*mobileHeroButtonStyle/);
+  assert.match(
+    componente,
+    /<span\s+aria-hidden="true"\s+style=\{index === activeIndex \? mobileHeroDotActiveStyle : mobileHeroDotStyle\}/,
+  );
+  assert.match(
+    componente,
+    /const mobileHeroButtonStyle: CSSProperties = \{[\s\S]*?flexShrink: 0,[\s\S]*?width: "24px",[\s\S]*?height: "24px",[\s\S]*?background: "transparent",/,
+  );
+  assert.match(
+    componente,
+    /const mobileHeroButtonActiveStyle: CSSProperties = \{[\s\S]*?\.\.\.mobileHeroButtonStyle,[\s\S]*?width: "34px",/,
+  );
 
   assert.match(
     componente,
