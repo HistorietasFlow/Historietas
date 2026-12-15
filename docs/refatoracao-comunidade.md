@@ -3505,3 +3505,12 @@ primeiro consulta as 200 pendências mais antigas de conteúdo e as 200 de
 perfil, com desempate pelo identificador. Para conteúdo, a consulta exclui
 as arquivadas antes do limite. A busca e os filtros Tipo e Motivo continuam
 aplicados à lista carregada em cada ordem.
+
+## Explorar — aplicação automática de exclusões salvas
+
+A opção Aplicar ao abrir o Explorar começa desligada e pode ser ativada
+depois de salvar um gênero ou uma tag. A escolha fica junto das exclusões
+da conta neste navegador. Uma abertura sem critérios na URL aplica as
+exclusões antes da consulta inicial e atualiza o endereço. Links com
+filtros mantêm os critérios do link. Remover um filtro durante a visita
+mantém a remoção e preserva a preferência para uma próxima abertura.
