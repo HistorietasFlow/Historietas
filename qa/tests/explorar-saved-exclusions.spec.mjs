@@ -1,6 +1,8 @@
+import { randomBytes, randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { loginAsAuthor, loginAsVisitor } from "./helpers.mjs";
+import { createClient } from "@supabase/supabase-js";
+import { loginWithCredentials } from "./helpers.mjs";
 
 const contaA = "10000000-0000-4000-8000-000000000001";
 const contaB = "10000000-0000-4000-8000-000000000002";
@@ -62,6 +64,33 @@ async function prepararContas(page, baseURL) {
 async function conferirUrl(page, esperados) {
   await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toEqual(esperados);
 }
+
+const testeComContas = test.extend({
+  contas: async ({ baseURL }, executar) => {
+    expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/);
+    const api = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL);
+    expect(api.protocol).toBe("http:");
+    expect(["127.0.0.1", "localhost"]).toContain(api.hostname);
+    const chaveAdmin = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    expect(Boolean(chaveAdmin)).toBe(true);
+    const admin = createClient(api.href, chaveAdmin, { auth: { persistSession: false, autoRefreshToken: false } });
+    const contas = [];
+    try {
+      for (const nome of ["Conta A", "Conta B"]) {
+        const id = randomUUID();
+        const email = "qa-exclusoes-" + id + "@historietas.test";
+        const senha = randomBytes(24).toString("base64url");
+        const { error } = await admin.auth.admin.createUser({ id, email, password: senha, email_confirm: true });
+        expect(error).toBeNull();
+        contas.push({ id, email, senha, nome });
+      }
+      await executar(contas);
+    } finally {
+      const resultados = await Promise.all(contas.map(({ id }) => admin.auth.admin.deleteUser(id)));
+      for (const { error } of resultados) expect(error).toBeNull();
+    }
+  },
+});
 
 for (const [dispositivo, viewport] of [
   ["desktop", { width: 1440, height: 900 }],
@@ -162,10 +191,9 @@ for (const [dispositivo, viewport] of [
       await expect(salvas(page)).toContainText(textoVazio);
     });
 
-    test("aplica na próxima abertura por conta, preserva links e respeita as remoções", async ({ page, baseURL }) => {
-      expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/);
-      expect(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname).toMatch(/^(127\.0\.0\.1|localhost)$/);
-      const chave = "historietas-explorar-exclusoes-salvas";
+    testeComContas("aplica na próxima abertura por conta, preserva links e respeita as remoções", async ({ page, contas }) => {
+      const [primeiraConta, segundaConta] = contas;
+      const chave = "historietas-explorar-exclusoes-salvas:" + primeiraConta.id;
       const opcao = salvas(page).getByRole("checkbox", { name: "Aplicar ao abrir o Explorar", exact: true });
       const grupo = page.getByRole("group", { name: "Filtros selecionados", exact: true });
       const removerGenero = grupo.getByRole("button", { name: "Remover filtro: Excluir gênero: Terror", exact: true });
@@ -173,6 +201,8 @@ for (const [dispositivo, viewport] of [
       const exclusoesA = { generoExcluido: "terror", tagExcluida: "gore" };
 
       async function visitar(destino) {
+        // Encerra a visita anterior antes de observar a primeira consulta da próxima.
+        await page.goto("/termos-de-uso", { waitUntil: "domcontentloaded" });
         const consulta = page.waitForResponse(r => r.request().method() === "POST" &&
           new URL(r.url()).pathname.endsWith("/rpc/listar_obras_catalogo"));
         await page.goto(destino);
@@ -181,17 +211,17 @@ for (const [dispositivo, viewport] of [
         return resposta.request().postDataJSON();
       }
 
-      await loginAsAuthor(page);
+      await loginWithCredentials(page, primeiraConta.email, primeiraConta.senha, primeiraConta.nome);
       await page.goto("/explorar");
       await abrirPainel(page);
+      await expect(salvas(page)).toBeVisible();
       await painel(page).getByRole("combobox", { name: "Excluir gênero", exact: true }).selectOption("terror");
       await painel(page).getByRole("textbox", { name: "Excluir tag", exact: true }).fill("gore");
       await salvas(page).getByRole("button", { name: "Salvar exclusões", exact: true }).click();
       await expect(salvas(page)).toContainText("Excluir tag: gore");
       // Formato salvo antes da opção de aplicação automática.
       await page.evaluate((chave) => {
-        const armazenamento = Object.keys(localStorage).find(nome => nome.startsWith(chave + ":"));
-        localStorage.setItem(armazenamento, JSON.stringify({ genero: "terror", tag: "gore" }));
+        localStorage.setItem(chave, JSON.stringify({ genero: "terror", tag: "gore" }));
       }, chave);
       const semAplicacao = await visitar("/explorar");
       expect(semAplicacao.p_genero_excluido || "").toBe("");
@@ -234,7 +264,7 @@ for (const [dispositivo, viewport] of [
       await page.goto("/configuracoes");
       await page.getByRole("button", { name: /Sair da conta/ }).click();
       await expect(page).toHaveURL(/\/login/);
-      await loginAsVisitor(page);
+      await loginWithCredentials(page, segundaConta.email, segundaConta.senha, segundaConta.nome);
       await visitar("/explorar");
       await abrirPainel(page);
       await expect(opcao).toBeDisabled();
@@ -255,7 +285,7 @@ for (const [dispositivo, viewport] of [
       await page.goto("/configuracoes");
       await page.getByRole("button", { name: /Sair da conta/ }).click();
       await expect(page).toHaveURL(/\/login/);
-      await loginAsAuthor(page);
+      await loginWithCredentials(page, primeiraConta.email, primeiraConta.senha, primeiraConta.nome);
       await visitar("/explorar");
       await conferirUrl(page, exclusoesA);
     });
