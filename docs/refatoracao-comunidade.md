@@ -11,6 +11,22 @@ O download de cada obra tem limite de 4 MB, medido no JSON final em UTF-8.
 A tela informa o limite quando a obra é recusada por tamanho.
 [Roteiro com as duas contas fictícias](qa/downloads-piloto.md).
 
+### Ativação no Historietas privado
+
+O build habilita a interface e a API juntas. O piloto continua disponível em
+loopback. Na Vercel, somente o ambiente de produção da branch `main`, com o
+Supabase oficial e `HISTORIETAS_DOWNLOADS_PRODUCAO=1`, pode habilitar Downloads.
+
+1. Confirme **Vercel Authentication** em **All Deployments** e aplique no
+   Supabase oficial a migration `20261215160000_permitir_download_offline_por_obra.sql`.
+   Confira o histórico, a coluna com padrão `false` e a permissão de edição
+   regida pela RLS da obra.
+2. Defina a variável somente no ambiente **Production** e gere um novo deploy
+   de `main`. Verifique Downloads com sessão e a recusa da API sem uma sessão do
+   Historietas. Use o fluxo local homologado para os testes com obras fictícias.
+3. Para desativar, coloque a variável em `0` e gere novo deploy de `main`. O
+   deploy desligado mantém as escolhas de autores gravadas no banco.
+
 ## Conta · chaves de acesso
 
 No laboratório local, use `NEXT_PUBLIC_HISTORIETAS_PASSKEYS=1` com WebAuthn

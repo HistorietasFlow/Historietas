@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import Script from "next/script";
-import { downloadsPilotoAtivo } from "../lib/downloads-piloto";
+import { downloadsAtivos } from "../lib/downloads-piloto";
 
 export default function PwaRegister() {
   useEffect(() => {
@@ -16,7 +16,7 @@ export default function PwaRegister() {
 
     const registrar = () => {
       void navigator.serviceWorker
-        .register(downloadsPilotoAtivo ? "/sw.js?downloads=1" : "/sw.js", { scope: "/" })
+        .register(downloadsAtivos ? "/sw.js?downloads=1" : "/sw.js", { scope: "/" })
         .catch((error) => {
           console.error("Falha ao registrar o service worker do HISTORIETAS:", error);
         });
@@ -34,5 +34,5 @@ export default function PwaRegister() {
     };
   }, []);
 
-  return downloadsPilotoAtivo ? <Script src="/downloads-offline/reconexao.mjs" type="module" /> : null;
+  return downloadsAtivos ? <Script src="/downloads-offline/reconexao.mjs" type="module" /> : null;
 }

@@ -6,8 +6,11 @@ Piloto integrado à main pela PR #2386, disponível no ambiente local.
 Inclui autorização no servidor, Downloads no IndexedDB por conta e abertura
 offline pelo endereço inicial do PWA. No Android físico, o app abriu pelo
 ícone em modo avião e leu os dois capítulos da obra de teste.
-A atualização em revisão guarda a escolha do autor em cada obra, com
-permissão desligada por padrão e limite de 4 MB no JSON completo em UTF-8.
+A PR #2387 integrou a escolha do autor por obra, desligada por padrão,
+e o limite de 4 MB no JSON completo em UTF-8. No Android físico, a
+revogação tornou indisponível a cópia de **A ilha reservada** ao reconectar.
+A ativação no Historietas privado usa o controle de produção desligado por
+padrão e depende da migration no Supabase oficial.
 [Roteiro do piloto](../qa/downloads-piloto.md).
 
 ### Melhoria nº 14 — Passkeys no login e nas configurações

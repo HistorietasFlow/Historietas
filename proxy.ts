@@ -13,7 +13,7 @@ import {
   obterNomesCookiesSessaoSupabase,
 } from "@/lib/supabase/session-recovery.mjs";
 import { reconhecerRotaPrevia } from "@/lib/rota-previa-abertura";
-import { downloadsPilotoAtivo } from "@/lib/downloads-piloto";
+import { downloadsAtivos } from "@/lib/downloads-piloto";
 import { recusarFonteLocalDinamica } from "@/lib/server/capas/proteger-otimizador";
 
 const rotasProtegidas = [
@@ -263,11 +263,10 @@ function criarCookiesAuthExpirados(request: NextRequest, supabaseUrl: string) {
 
 export async function proxy(request: NextRequest) {
   const pathname = normalizarPathname(request.nextUrl.pathname);
-  const pilotoLocal = downloadsPilotoAtivo && !process.env.VERCEL;
   if (pathname.startsWith("/downloads-offline/")) {
-    return pilotoLocal ? NextResponse.next() : new NextResponse(null, { status: 404 });
+    return downloadsAtivos ? NextResponse.next() : new NextResponse(null, { status: 404 });
   }
-  if (pilotoLocal && (pathname === "/api/downloads-piloto" ||
+  if (downloadsAtivos && (pathname === "/api/downloads-piloto" ||
     pathname === "/api/downloads-piloto/permissao" || pathname === "/downloads")) {
     return NextResponse.next();
   }

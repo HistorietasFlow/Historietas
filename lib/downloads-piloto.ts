@@ -1,1 +1,1 @@
-export const downloadsPilotoAtivo = process.env.NEXT_PUBLIC_HISTORIETAS_DOWNLOADS_LOCAL === "1";
+export const downloadsAtivos = process.env.HISTORIETAS_DOWNLOADS_BUILD === "1";

@@ -1,5 +1,6 @@
 import { obterSnapshotObraPublica } from "../../../../lib/cache/obrasPublicas";
-import { downloadsHabilitadosNoServidor, obraPublicaDeTexto } from "../../../../lib/server/downloads-piloto";
+import { downloadsAtivos } from "../../../../lib/downloads-piloto";
+import { obraPublicaDeTexto } from "../../../../lib/server/downloads-piloto";
 import { criarSupabaseServerClient } from "../../../../lib/supabase/server";
 import { erroExigeLimpezaSessaoLocal } from "../../../../lib/supabase/session-recovery.mjs";
 import { idObraSupabaseValido } from "../../../../lib/utils";
@@ -60,12 +61,12 @@ async function permissao(request: Request, permitido?: boolean) {
 }
 
 export async function GET(request: Request) {
-  if (!downloadsHabilitadosNoServidor()) return responder({ estado: "desativado" }, 404);
+  if (!downloadsAtivos) return responder({ estado: "desativado" }, 404);
   return permissao(request);
 }
 
 export async function PUT(request: Request) {
-  if (!downloadsHabilitadosNoServidor()) return responder({ estado: "desativado" }, 404);
+  if (!downloadsAtivos) return responder({ estado: "desativado" }, 404);
   const url = new URL(request.url);
   const origem = `${url.protocol}//${request.headers.get("host") || url.host}`;
   if (request.headers.get("origin") !== origem || request.headers.get("sec-fetch-site") === "cross-site") {
