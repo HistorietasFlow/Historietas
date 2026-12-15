@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   historietasThemeCss,
   useHistorietasTheme,
@@ -47,13 +47,18 @@ import {
   summaryTitleStyle,
   clearButtonStyle,
   listStyle,
+  adminFiltersSheetSelectStyle,
 } from "./lib/admin-comunidade-styles";
 import {
   STATUS_DENUNCIAS,
   STATUS_LABEL,
 } from "./lib/admin-comunidade-status-utils";
 import { conteudoDenunciadoIndisponivel } from "./lib/admin-comunidade-content-utils";
-import { obterDenunciasAtivas } from "./lib/admin-comunidade-filter-utils";
+import {
+  combinarDenunciasCarregadas,
+  obterDenunciasAtivas,
+  type StatusFiltroDenuncia,
+} from "./lib/admin-comunidade-filter-utils";
 import { calcularTotaisModeracao } from "./lib/admin-comunidade-stats-utils";
 import { AdminComunidadeLanguageBridge } from "./components/admin-comunidade-language-bridge";
 import { AdminComunidadeProfileReportCard } from "./components/admin-comunidade-profile-report-card";
@@ -62,6 +67,7 @@ import { AdminComunidadeModerationHistory } from "./components/admin-comunidade-
 import { useAdminComunidadeProfileReportActions } from "./hooks/use-admin-comunidade-profile-report-actions";
 import { useAdminComunidadeContentReportActions } from "./hooks/use-admin-comunidade-content-report-actions";
 import { useAdminComunidadeInitialData } from "./hooks/use-admin-comunidade-initial-data";
+import { useAdminComunidadeOldestReports } from "./hooks/use-admin-comunidade-oldest-reports";
 import { useAdminComunidadeModerationFilters } from "./hooks/use-admin-comunidade-moderation-filters";
 import { useAdminComunidadeModerationActionState } from "./hooks/use-admin-comunidade-moderation-action-state";
 
@@ -84,6 +90,9 @@ export default function AdminComunidadePage() {
   const router = useRouter();
   const { pageThemeStyle } = useHistorietasTheme(pageStyle);
   const { notificacoesNaoLidas } = useNotificacoes();
+  const [statusFiltro, setStatusFiltro] = useState<StatusFiltroDenuncia>("todas");
+  const [ordemPendencias, setOrdemPendencias] = useState<"recentes" | "antigas">("recentes");
+  const mostrarPendenciasAntigas = statusFiltro === "pendente" && ordemPendencias === "antigas";
 
 
 
@@ -98,6 +107,7 @@ export default function AdminComunidadePage() {
     reincidenciasPorUsuario,
     observacoes,
     setObservacoes,
+    contextoAutorizado,
   } = useAdminComunidadeInitialData({
     router,
     controleModeracao,
@@ -107,14 +117,33 @@ export default function AdminComunidadePage() {
     setMenuDenunciaAbertoId,
   });
 
+  const { pendenciasAntigas, erroPendenciasAntigas, atualizarPendencias, tentarNovamente } =
+    useAdminComunidadeOldestReports({
+      ativo: mostrarPendenciasAntigas && !carregando,
+      contexto: contextoAutorizado,
+      acaoEmAndamento,
+      setObservacoes,
+    });
+  const aguardandoPendencias = mostrarPendenciasAntigas && !pendenciasAntigas;
+  const denunciasParaAcoes = useMemo(
+    () => mostrarPendenciasAntigas
+      ? combinarDenunciasCarregadas(denuncias, pendenciasAntigas?.denuncias)
+      : combinarDenunciasCarregadas(pendenciasAntigas?.denuncias ?? [], denuncias),
+    [denuncias, pendenciasAntigas, mostrarPendenciasAntigas],
+  );
+  const perfisParaAcoes = useMemo(
+    () => mostrarPendenciasAntigas
+      ? combinarDenunciasCarregadas(denunciasPerfis, pendenciasAntigas?.denunciasPerfis)
+      : combinarDenunciasCarregadas(pendenciasAntigas?.denunciasPerfis ?? [], denunciasPerfis),
+    [denunciasPerfis, pendenciasAntigas, mostrarPendenciasAntigas],
+  );
+
   const denunciasAtivas = useMemo(
     () => obterDenunciasAtivas(denuncias),
     [denuncias]
   );
 
   const {
-    statusFiltro,
-    setStatusFiltro,
     tipoFiltro,
     selecionarTipoFiltro,
     motivoFiltro,
@@ -130,8 +159,10 @@ export default function AdminComunidadePage() {
     denunciasPerfisFiltradas,
     limparFiltros,
   } = useAdminComunidadeModerationFilters({
-    denuncias,
-    denunciasPerfis,
+    denuncias: mostrarPendenciasAntigas ? pendenciasAntigas?.denuncias ?? [] : denuncias,
+    denunciasPerfis: mostrarPendenciasAntigas ? pendenciasAntigas?.denunciasPerfis ?? [] : denunciasPerfis,
+    statusFiltro,
+    setStatusFiltro,
     setMenuDenunciaAbertoId,
   });
 
@@ -151,8 +182,11 @@ export default function AdminComunidadePage() {
     usuarioId,
     ehAdmin,
     acaoEmAndamento,
-    denunciasPerfis,
-    setDenunciasPerfis,
+    denunciasPerfis: perfisParaAcoes,
+    setDenunciasPerfis: (atualizar) => {
+      setDenunciasPerfis(atualizar);
+      atualizarPendencias("denunciasPerfis", atualizar);
+    },
     setAcaoEmAndamento,
     setErro,
     setSucesso,
@@ -171,15 +205,23 @@ export default function AdminComunidadePage() {
     usuarioId,
     ehAdmin,
     acaoEmAndamento,
-    denuncias,
+    denuncias: denunciasParaAcoes,
     observacoes,
-    setDenuncias,
+    setDenuncias: (atualizar) => {
+      setDenuncias(atualizar);
+      atualizarPendencias("denuncias", atualizar);
+    },
     setObservacoes,
     setAcaoEmAndamento,
     setErro,
     setSucesso,
     setMenuDenunciaAbertoId,
   });
+
+  function limparFiltrosModeracao() {
+    limparFiltros();
+    setOrdemPendencias("recentes");
+  }
 
   if (carregando) {
     return (
@@ -440,11 +482,29 @@ export default function AdminComunidadePage() {
             </div>
 
             {filtrosAtivos && (
-              <button type="button" onClick={limparFiltros} style={clearButtonStyle}>
+              <button type="button" onClick={limparFiltrosModeracao} style={clearButtonStyle}>
                 Limpar filtros
               </button>
             )}
           </div>
+          {statusFiltro === "pendente" && (
+            <label style={{ display: "block", maxWidth: 260, marginTop: 12 }}>
+              Ordenar pendências
+              <select
+                id="admin-comunidade-ordem-pendencias"
+                value={ordemPendencias}
+                onChange={(event) => {
+                  setMenuDenunciaAbertoId("");
+                  setOrdemPendencias(event.target.value === "antigas" ? "antigas" : "recentes");
+                }}
+                disabled={Boolean(acaoEmAndamento)}
+                style={adminFiltersSheetSelectStyle}
+              >
+                <option value="recentes">Mais recentes primeiro</option>
+                <option value="antigas">Mais antigas primeiro</option>
+              </select>
+            </label>
+          )}
         </section>
 
         {mostrarFiltrosModeracao && (
@@ -457,7 +517,7 @@ export default function AdminComunidadePage() {
             onSelecionarStatus={(status) => setStatusFiltro(status)}
             onSelecionarTipo={selecionarTipoFiltro}
             onSelecionarMotivo={setMotivoFiltro}
-            onLimparFiltros={limparFiltros}
+            onLimparFiltros={limparFiltrosModeracao}
           />
         )}
 
@@ -469,6 +529,16 @@ export default function AdminComunidadePage() {
         )}
 
         <AdminComunidadeModerationHistory />
+
+        {mostrarPendenciasAntigas && erroPendenciasAntigas && (
+          <section style={feedbackWrapStyle}>
+            <p role="alert" style={errorStyle}>Não foi possível carregar as pendências mais antigas.</p>
+            <button type="button" style={clearButtonStyle} onClick={tentarNovamente}>Tentar novamente</button>
+          </section>
+        )}
+        {aguardandoPendencias && !erroPendenciasAntigas && (
+          <p role="status" style={summaryStyle}>Carregando pendências mais antigas…</p>
+        )}
 
         {denunciasPerfisFiltradas.length > 0 && (
           <section style={listStyle}>
@@ -505,7 +575,7 @@ export default function AdminComunidadePage() {
           </section>
         )}
 
-        {tipoFiltro !== "perfil" && (
+        {tipoFiltro !== "perfil" && !aguardandoPendencias && (
           <section style={summaryStyle}>
             <strong style={summaryTitleStyle}>
               {denunciasFiltradas.length === 1
@@ -570,7 +640,7 @@ export default function AdminComunidadePage() {
                 />
               );
             })
-          ) : denunciasPerfisFiltradas.length === 0 && (
+          ) : denunciasPerfisFiltradas.length === 0 && !aguardandoPendencias && (
             <p
               style={{
                 margin: "10px 0 0",

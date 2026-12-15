@@ -11,10 +11,10 @@ import { buscarDenunciasBaseModeracao } from "./carregar-denuncias-base-moderaca
 import { buscarObrasContextoModeracao } from "./carregar-obras-contexto-moderacao";
 import { buscarPerfisContextoModeracao } from "./carregar-perfis-contexto-moderacao";
 
-export async function carregarDenunciasComContextoModeracao(): Promise<
+export async function carregarDenunciasComContextoModeracao(pendenciasMaisAntigas = false): Promise<
   DenunciaComContexto[]
 > {
-  const denunciasMapeadas = await buscarDenunciasBaseModeracao();
+  const denunciasMapeadas = await buscarDenunciasBaseModeracao(pendenciasMaisAntigas);
 
   const {
     postIds,

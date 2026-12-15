@@ -28,10 +28,10 @@ test("Admin Comunidade delega o painel de filtros ao componente dedicado", () =>
   );
   assert.match(
     pageSource,
-    /useAdminComunidadeModerationFilters\(\{\s*denuncias,\s*denunciasPerfis,\s*setMenuDenunciaAbertoId,\s*\}\)/,
+    /useAdminComunidadeModerationFilters\(\{\s*denuncias:.*denuncias,\s*denunciasPerfis:.*denunciasPerfis,\s*statusFiltro,\s*setStatusFiltro,\s*setMenuDenunciaAbertoId,\s*\}\)/,
   );
   assert.match(pageSource, /onSelecionarStatus=\{\(status\) => setStatusFiltro\(status\)\}/);
-  assert.match(pageSource, /onLimparFiltros=\{limparFiltros\}/);
+  assert.match(pageSource, /onLimparFiltros=\{limparFiltrosModeracao\}/);
 });
 
 test("AdminComunidadeFiltersSheet preserva status, rótulos e acessibilidade", () => {

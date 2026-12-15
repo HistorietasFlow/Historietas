@@ -28,6 +28,10 @@ export const TIPOS_FILTRO_DENUNCIA = {
 
 export type TipoFiltroDenuncia = keyof typeof TIPOS_FILTRO_DENUNCIA;
 
+export function combinarDenunciasCarregadas<T extends { id: string }>(primeira: T[], segunda: T[] = []) {
+  return Array.from(new Map([...primeira, ...segunda].map((denuncia) => [denuncia.id, denuncia])).values());
+}
+
 const TIPOS_COMENTARIO = new Set<TipoAlvoDenuncia>([
   "comentario",
   "comentario_obra",
