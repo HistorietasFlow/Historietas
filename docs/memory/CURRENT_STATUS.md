@@ -1,5 +1,14 @@
 # Estado atual
 
+### Melhoria nº 13 — Downloads para leitura offline
+
+Piloto local em branch isolada a partir de `e2b36e408`. Inclui autorização
+no servidor, Downloads no IndexedDB por conta e abertura offline pelo
+endereço inicial do PWA. As permissões de autor são simuladas em um arquivo
+de fixtures. O piloto passou no Android físico. O app instalado abriu pelo
+ícone em modo avião e leu os dois capítulos da obra de teste.
+[Roteiro do piloto](../qa/downloads-piloto.md).
+
 ### Melhoria nº 14 — Passkeys no login e nas configurações
 
 Integração local com o cliente compartilhado do Supabase. A flag

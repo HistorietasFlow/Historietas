@@ -1,5 +1,6 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import { downloadsPilotoAtivo } from "./lib/downloads-piloto";
 
 const allowedDevOrigins: NonNullable<NextConfig["allowedDevOrigins"]> = [
   "192.168.15.5",
@@ -64,11 +65,30 @@ const nextConfig: NextConfig = {
     HISTORIETAS_RECOMENDACOES_ORIGEM_PRODUCAO: recomendacoesProducao ? origemProducao : "",
   },
   poweredByHeader: false,
+  ...(downloadsPilotoAtivo && !process.env.VERCEL ? {
+    async rewrites() {
+      return [{ source: "/downloads", destination: "/downloads-offline/index.html" }];
+    },
+  } : {}),
   async headers() {
     return [
       {
         source: "/:path*",
         headers: securityHeaders,
+      },
+      {
+        source: "/downloads-offline/:path*",
+        headers: [{
+          key: "Content-Security-Policy",
+          value: "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+        }],
+      },
+      {
+        source: "/downloads",
+        headers: [{
+          key: "Content-Security-Policy",
+          value: "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+        }],
       },
       {
         // Inclui erros do roteador, métodos não suportados e URLs sem obraId.

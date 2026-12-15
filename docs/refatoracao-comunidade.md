@@ -1,5 +1,13 @@
 # Refatoração da Comunidade
 
+## Biblioteca · piloto local de Downloads
+
+A tela de Downloads guarda capítulos de texto em IndexedDB por conta e
+abre a partir do PWA sem rede. O servidor combina a permissão simulada
+do autor com a projeção pública e o acesso da sessão atual. Ao reconectar,
+uma retirada confirmada ou uma revisão nova invalida a cópia anterior.
+[Roteiro com as duas contas fictícias](qa/downloads-piloto.md).
+
 ## Conta · chaves de acesso
 
 No laboratório local, use `NEXT_PUBLIC_HISTORIETAS_PASSKEYS=1` com WebAuthn

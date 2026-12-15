@@ -81,7 +81,10 @@ const FOLLOWED_WORKS_STORAGE_KEY = "historietas-obras-seguidas";
 const LIKED_WORKS_STORAGE_KEY = "historietas-obras-curtidas";
 const FAVORITES_STORAGE_KEY = "historietas-obras-favoritas";
 const COMPLETED_STORAGE_KEY = "historietas-obras-concluidas";
-export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?: SnapshotObraPublica } = {}) {
+export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }: {
+  snapshotInicial?: SnapshotObraPublica;
+  urlDownloadPiloto?: string;
+} = {}) {
   const router = useRouter();
   const { language } = useHistorietasLanguage();
   const params = useParams<{ slug?: string | string[] }>();
@@ -852,6 +855,11 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
           </div>
 
         </section>
+        {urlDownloadPiloto && publica.pronta && (
+          <a href={urlDownloadPiloto} style={{ color: "inherit", textUnderlineOffset: 4 }}>
+            Baixar para ler offline
+          </a>
+        )}
 
         {acoesObraAbertas && (
           <ObraActionsSheet
