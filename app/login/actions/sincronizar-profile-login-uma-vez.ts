@@ -88,17 +88,32 @@ export async function sincronizarProfileLoginUmaVez({
       },
       {
         onConflict: "id",
-        ignoreDuplicates: false,
+        ignoreDuplicates: true,
       },
     )
     .select("id")
     .maybeSingle();
 
-  if (erroCriacao) {
+  if (erroCriacao && erroCriacao.code !== "23505") {
     throw erroCriacao;
   }
 
-  if (!perfilCriado) {
+  if (perfilCriado) {
+    return;
+  }
+
+  // Outra sessão pode ter criado o perfil depois da leitura inicial.
+  const { data: perfilConcorrente, error: erroConsulta } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("user_id", userIdLimpo)
+    .maybeSingle();
+
+  if (erroConsulta) {
+    throw erroConsulta;
+  }
+
+  if (!perfilConcorrente) {
     throw new Error(
       "O perfil não pôde ser criado ou não ficou visível após a criação.",
     );
