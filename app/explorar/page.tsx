@@ -82,6 +82,7 @@ import { explorarBuscaToggleCss } from "./lib/explorar-search-toggle-css";
 import {
   criarSearchBoxStyle,
   criarDesktopSearchBoxStyle,
+  explorarModalClearButtonStyle,
   pageStyle,
   criarExplorarPageStyle,
   containerStyle,
@@ -735,11 +736,15 @@ export default function ExplorarPage() {
     atualizarExclusoesExplorar(generoExcluido, tag, "replace");
   }
 
-  function aplicarIntervaloPalavras(intervalo: IntervaloPalavrasTexto) {
+  function aplicarIntervaloPalavras(
+    intervalo: IntervaloPalavrasTexto,
+    novoStatusEditorial = statusEditorial,
+  ) {
     if (!validarIntervaloPalavras(intervalo).valido) return;
     setIntervaloPalavras(intervalo);
+    setStatusEditorial(novoStatusEditorial);
     atualizarUrlExplorar({ modoConteudo, categoriaSelecionada, busca, ordenacao, filtroFormato,
-      filtroTag, tagExcluida, generoExcluido, statusEditorial, notaMinima,
+      filtroTag, tagExcluida, generoExcluido, statusEditorial: novoStatusEditorial, notaMinima,
       palavrasMinimas: intervalo.minimo, palavrasMaximas: intervalo.maximo });
   }
 
@@ -844,6 +849,21 @@ export default function ExplorarPage() {
           )}
 
         </section>
+
+        {modoConteudo === "obras" && (
+          <button
+            type="button"
+            style={{
+              ...explorarModalClearButtonStyle,
+              width: "fit-content",
+              padding: "0 16px",
+              margin: "0 0 10px",
+            }}
+            onClick={() => aplicarIntervaloPalavras({ minimo: "", maximo: "20000" }, "concluida")}
+          >
+            {traduzirTextoExplorar("Curtas e concluídas", language)}
+          </button>
+        )}
 
         <ExplorarActiveCatalogFilters
           language={language}

@@ -3489,3 +3489,11 @@ de acesso e os limites existentes permanecem os mesmos.
 O primeiro login cria o perfil de leitor usando somente as permissões de
 inserção. Se outra sessão da mesma conta criar o perfil nesse intervalo, o login
 confirma a linha existente. O próximo acesso reutiliza o mesmo perfil.
+
+## Explorar — atalho Curtas e concluídas
+
+Em Obras, o atalho aplica o estado Concluída e o máximo inclusivo de
+20.000 palavras em uma única atualização. Ele substitui o intervalo anterior
+e preserva a busca, o gênero, as tags e os demais filtros. Os dois critérios
+usam os indicadores já disponíveis, e os filtros compartilháveis são
+restaurados pela URL ao recarregar.

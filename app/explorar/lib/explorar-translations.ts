@@ -107,6 +107,7 @@ const EXPLORAR_UI_TRANSLATIONS: Record<string, ExplorarTranslationEntry> = {
   "Relevância": { en: "Relevance", es: "Relevancia" },
   "Mais curtidas": { en: "Most liked", es: "Más gustadas" },
   "Mais recentes": { en: "Most recent", es: "Más recientes" },
+  "Curtas e concluídas": { en: "Short and completed", es: "Cortas y finalizadas" },
   "Limpar filtros": { en: "Clear filters", es: "Limpiar filtros" },
   "Entre na sua conta para usar filtros pessoais.": {
     en: "Sign in to use personal filters.",
