@@ -3483,3 +3483,9 @@ A gravação definitiva de objetos de usuários em avatares, capas públicas e
 anexos usa a mesma trava e a mesma projeção de cota que as reservas. O Storage
 recusa a gravação quando uma reserva concorrente já ocupou a vaga. As políticas
 de acesso e os limites existentes permanecem os mesmos.
+
+## Login — primeiro acesso de uma conta confirmada
+
+O primeiro login cria o perfil de leitor usando somente as permissões de
+inserção. Se outra sessão da mesma conta criar o perfil nesse intervalo, o login
+confirma a linha existente. O próximo acesso reutiliza o mesmo perfil.

@@ -15,6 +15,14 @@ const pageSource = readFileSync(
   new URL("../../app/login/page.tsx", import.meta.url),
   "utf8",
 );
+const syncSource = readFileSync(
+  new URL("../../app/login/actions/sincronizar-profile-login.ts", import.meta.url),
+  "utf8",
+);
+const writeSource = readFileSync(
+  new URL("../../app/login/actions/sincronizar-profile-login-uma-vez.ts", import.meta.url),
+  "utf8",
+);
 
 function carregar(source) {
   const javascript = typescript.transpileModule(source, {
@@ -113,15 +121,15 @@ test("payload preserva profile existente, fallbacks e timestamp recebido", () =>
   );
 });
 
-test("Login delega preparação e payload sem mover a sincronização", () => {
-  assert.match(pageSource, /from "\.\/lib\/login-profile-preparation";/);
-  assert.match(pageSource, /from "\.\/lib\/login-profile-payload";/);
+test("As actions de login delegam a preparação e o payload do perfil", () => {
+  assert.match(syncSource, /from "\.\.\/lib\/login-profile-preparation";/);
+  assert.match(writeSource, /from "\.\.\/lib\/login-profile-payload";/);
   assert.match(
-    pageSource,
+    syncSource,
     /Não foi possível sincronizar o perfil sem o identificador do usuário\./,
   );
   assert.match(
-    pageSource,
+    writeSource,
     /const agora = new Date\(\)\.toISOString\(\);[\s\S]*?criarPayloadProfileLogin\([\s\S]*?agora,/,
   );
   assert.doesNotMatch(pageSource, /const perfilPayload: TablesInsert/);

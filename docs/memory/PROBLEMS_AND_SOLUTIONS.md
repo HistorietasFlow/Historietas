@@ -447,6 +447,20 @@ NOTHING` seguido de reconciliação torna chamadas concorrentes e retries
 idempotentes. O wrapper público, grants e RLS permanecem restritos, e metadata
 editável serve apenas como texto de exibição.
 
+## Primeiro login de uma conta confirmada sem perfil
+
+No Supabase descartável, **Criar conta** e a confirmação de e-mail passaram.
+No primeiro login com senha, a criação de `public.profiles` retornou HTTP 403
+com SQLSTATE `42501`. A conta estava autenticada e o perfil ainda não existia.
+O `upsert` com atualização em conflito exigia permissão de atualização em
+`id` e `tipo` mesmo para inserir a primeira linha.
+
+O primeiro login insere o perfil de leitor sem atualizar a linha em caso de
+conflito. Se outra sessão tiver criado o perfil, o login confirma a linha da
+própria conta por `user_id`.
+Os logins seguintes usam a atualização existente do perfil, com as permissões
+por coluna e as políticas de acesso originais.
+
 ## Gate de publicação: erro temporário não é aceite ausente
 
 A leitura de `status_aceite_termos_publicacao` diferencia uma resposta válida
