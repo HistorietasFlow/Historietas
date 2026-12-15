@@ -579,6 +579,12 @@ Contrato e limites em `docs/memory/STORIES_AVALIACOES_ETAPA_3.md`.
 - As opções das obras publicadas incluem uma área recolhível com totais acumulados de visualizações, seguidores e avaliações, além das visualizações dos capítulos publicados. A área usa o contrato de métricas já carregado pelo painel e retém os resultados em memória durante a sessão.
 - Métricas ausentes são identificadas como indisponíveis. Continuidade e crescimento exibem “Dados insuficientes para esta análise”. O piloto de marcações de leitura com contas fictícias fica fora da integração com o painel.
 
+## Painel do Autor — Métricas de audiência no resumo geral
+
+- O resumo soma o contador de visualizações de cada obra publicada da conta ativa e o número de avaliações que a consulta de Orientações autoriza. Os filtros da lista e as métricas dos capítulos ficam fora do total.
+- Uma lista confirmada sem obras publicadas retorna zero. Uma resposta incompleta deixa indisponível o indicador afetado. Os totais pertencem ao carregamento da conta ativa e ficam apenas em memória.
+- Para reproduzir os cenários de desktop e celular com a fixture HTTP, use `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:55459` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=local-audiencia-fixture` no build e na execução. Com `E2E_BASE_URL=http://127.0.0.1:3000`, execute `npm --prefix qa test -- author-audience-summary --workers=1`. A fixture inicia Auth em loopback e intercepta as consultas do navegador.
+
 ## Painel do Autor — Fase 3
 
 - A ação sensível de exclusão de obra foi movida para hook dedicado, preservando autorização, consultas e exclusões Supabase, limpeza de Storage e referências locais, mensagens, ordem dos efeitos e setters.
