@@ -43,6 +43,7 @@ export function useAdminComunidadeInitialData({
     Record<string, number>
   >({});
   const [observacoes, setObservacoes] = useState<Record<string, string>>({});
+  const [contextoAutorizado, setContextoAutorizado] = useState<ContextoModeracao | null>(null);
 
   useEffect(() => {
     let cancelado = false;
@@ -60,6 +61,7 @@ export function useAdminComunidadeInitialData({
       setSucesso("");
       setUsuarioId("");
       setEhAdmin(false);
+      setContextoAutorizado(null);
       setDenuncias([]);
       setDenunciasPerfis([]);
       setReincidenciasPorUsuario({});
@@ -101,6 +103,7 @@ export function useAdminComunidadeInitialData({
         setUsuarioId(user.id);
         setEhAdmin(adminConfirmado);
         if (adminConfirmado) {
+          setContextoAutorizado(ctx);
           await Promise.all([
             carregarDenuncias(),
             carregarDenunciasPerfis(),
@@ -146,5 +149,6 @@ export function useAdminComunidadeInitialData({
     reincidenciasPorUsuario,
     observacoes,
     setObservacoes,
+    contextoAutorizado,
   };
 }

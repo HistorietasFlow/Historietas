@@ -298,7 +298,7 @@ test("Admin Comunidade preserva useMemo e delega filtros e totais", () => {
   );
   assert.match(
     pageSource,
-    /useAdminComunidadeModerationFilters\(\{\s*denuncias,\s*denunciasPerfis,\s*setMenuDenunciaAbertoId,\s*\}\)/,
+    /useAdminComunidadeModerationFilters\(\{\s*denuncias:.*denuncias,\s*denunciasPerfis:.*denunciasPerfis,\s*statusFiltro,\s*setStatusFiltro,\s*setMenuDenunciaAbertoId,\s*\}\)/,
   );
   assert.match(
     pageSource,

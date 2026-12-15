@@ -3497,3 +3497,11 @@ Em Obras, o atalho aplica o estado Concluída e o máximo inclusivo de
 e preserva a busca, o gênero, as tags e os demais filtros. Os dois critérios
 usam os indicadores já disponíveis, e os filtros compartilháveis são
 restaurados pela URL ao recarregar.
+
+## Admin Comunidade — ordenar pendências pela criação
+
+Em Pendente, Mais recentes primeiro mantém a lista padrão. Mais antigas
+primeiro consulta as 200 pendências mais antigas de conteúdo e as 200 de
+perfil, com desempate pelo identificador. Para conteúdo, a consulta exclui
+as arquivadas antes do limite. A busca e os filtros Tipo e Motivo continuam
+aplicados à lista carregada em cada ordem.

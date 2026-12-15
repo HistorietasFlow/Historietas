@@ -13,17 +13,18 @@ import type { DenunciaPerfilComContexto } from "../loaders/carregar-denuncias-pe
 type UseAdminComunidadeModerationFiltersParams = {
   denuncias: DenunciaComContexto[];
   denunciasPerfis: DenunciaPerfilComContexto[];
+  statusFiltro: StatusFiltroDenuncia;
+  setStatusFiltro: Dispatch<SetStateAction<StatusFiltroDenuncia>>;
   setMenuDenunciaAbertoId: Dispatch<SetStateAction<string>>;
 };
 
 export function useAdminComunidadeModerationFilters({
   denuncias,
   denunciasPerfis,
+  statusFiltro,
+  setStatusFiltro,
   setMenuDenunciaAbertoId,
 }: UseAdminComunidadeModerationFiltersParams) {
-  const [statusFiltro, setStatusFiltro] = useState<StatusFiltroDenuncia>(
-    "todas"
-  );
   const [busca, setBusca] = useState("");
   const [tipoFiltro, setTipoFiltro] = useState<TipoFiltroDenuncia>("todos");
   const [motivoFiltro, setMotivoFiltro] = useState("");
@@ -74,8 +75,6 @@ export function useAdminComunidadeModerationFilters({
   }
 
   return {
-    statusFiltro,
-    setStatusFiltro,
     tipoFiltro,
     selecionarTipoFiltro,
     motivoFiltro,

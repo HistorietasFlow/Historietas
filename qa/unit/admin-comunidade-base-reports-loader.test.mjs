@@ -31,7 +31,9 @@ const contextoLoader = readFileSync(
 test("loader base preserva query, erro e normalização das denúncias", () => {
   assert.match(source, /from\("comunidade_denuncias"\)/);
   assert.match(source, /"id, alvo_tipo, alvo_id, alvo_autor_id, denunciante_id, motivo, detalhe, status, arquivada, observacao_admin, analisado_por, analisado_em, criado_em, atualizado_em"/);
-  assert.match(source, /order\("criado_em", \{ ascending: false \}\)/);
+  assert.match(source, /pendenciasMaisAntigas = false/);
+  assert.match(source, /consulta\.eq\("status", "pendente"\)\.eq\("arquivada", false\)/);
+  assert.match(source, /order\("criado_em", \{ ascending: pendenciasMaisAntigas \}\)/);
   assert.match(source, /limit\(200\)/);
   assert.match(source, /throw denunciasErro/);
   assert.match(source, /denunciasResposta \|\| \[\]/);
@@ -47,7 +49,7 @@ test("loader base preserva query, erro e normalização das denúncias", () => {
 test("Admin Comunidade mantém contexto e setters na página", () => {
   assert.match(hook, /setErro\(""/);
   assert.match(hook, /await carregarDenunciasComContextoModeracao\(\)/);
-  assert.match(contextoLoader, /const denunciasMapeadas =\s*await buscarDenunciasBaseModeracao\(\)/);
+  assert.match(contextoLoader, /const denunciasMapeadas =\s*await buscarDenunciasBaseModeracao\(pendenciasMaisAntigas\)/);
   assert.match(contextoLoader, /agruparIdsAlvosDenunciados\(denunciasMapeadas\)/);
   assert.match(contextoLoader, /buscarAlvosPrimariosModeracao\(/);
   assert.match(hook, /setDenuncias\(denunciasComContexto\)/);

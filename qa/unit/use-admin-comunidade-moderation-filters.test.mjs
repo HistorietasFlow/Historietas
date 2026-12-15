@@ -15,7 +15,8 @@ const pageSource = readFileSync(
 );
 
 test("hook centralizes moderation filters, search, and menu closure", () => {
-  assert.match(hookSource, /useState<StatusFiltroDenuncia>\(\s*"todas"\s*\)/);
+  assert.match(hookSource, /statusFiltro: StatusFiltroDenuncia/);
+  assert.match(hookSource, /setStatusFiltro: Dispatch<SetStateAction<StatusFiltroDenuncia>>/);
   assert.match(hookSource, /const \[busca, setBusca\] = useState\(""\);/);
   assert.match(hookSource, /const \[buscaModeracaoAberta, setBuscaModeracaoAberta\] = useState\(false\);/);
   assert.match(hookSource, /const \[mostrarFiltrosModeracao, setMostrarFiltrosModeracao\] = useState\(false\);/);
@@ -33,7 +34,7 @@ test("page delegates filters without retaining lifecycle or queries", () => {
     /import \{ useAdminComunidadeModerationFilters \} from "\.\/hooks\/use-admin-comunidade-moderation-filters";/,
   );
   assert.match(pageSource, /useAdminComunidadeModerationFilters\(/);
-  assert.doesNotMatch(pageSource, /const \[statusFiltro, setStatusFiltro\] = useState/);
+  assert.match(pageSource, /const \[statusFiltro, setStatusFiltro\] = useState<StatusFiltroDenuncia>\("todas"\)/);
   assert.doesNotMatch(pageSource, /function limparFiltros\(\)/);
   assert.doesNotMatch(pageSource, /window\.setTimeout\(\(\) => \{\s*setMenuDenunciaAbertoId\(""\);/);
   assert.doesNotMatch(hookSource, /supabase|\.from\(|auth\.getUser|router|localStorage|sessionStorage/i);
