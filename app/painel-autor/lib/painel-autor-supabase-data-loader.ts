@@ -18,6 +18,7 @@ import { carregarCapitulosPainelAutorSupabase } from "./painel-autor-supabase-ch
 import { prepararEstadoMetricasPainel } from "./painel-autor-metrics-state";
 import { mesclarResultadoSupabasePainelAutor } from "./painel-autor-supabase-result-merge";
 import { normalizarListaIds } from "./painel-autor-storage-utils";
+import { obterResumoAudienciaPainel, type ResumoAudienciaPainel } from "./painel-autor-summary-metrics";
 import type { ObraLocal, OrientacoesObraPainel } from "./painel-autor-types";
 import { confirmarRascunhosPainel, type ConfirmacaoRascunhosPainel } from "./painel-autor-draft-chapters";
 
@@ -30,6 +31,7 @@ export async function carregarPainelAutorSupabase(
     usuarioIdEsperado?: string;
     onFalha?: () => void;
     onOrientacoes?: (dados: ReadonlyMap<string, OrientacoesObraPainel>) => void;
+    onResumoAudiencia?: (dados: ResumoAudienciaPainel) => void;
   } = {},
 ) {
   try {
@@ -65,11 +67,15 @@ export async function carregarPainelAutorSupabase(
     );
 
     const obrasSupabaseBanco = await carregarObrasPainelAutorSupabase(userId);
+    const idsPublicados = obrasSupabaseBanco
+      .filter(obra => obra.publicado === true && obra.user_id === userId)
+      .map(obra => obra.id);
     const obraIds = obrasSupabaseBanco
       .map((obra) => obra.id)
       .filter((obraId) => Boolean(obraId));
 
     if (obraIds.length === 0) {
+      opcoes.onResumoAudiencia?.(obterResumoAudienciaPainel(idsPublicados));
       return {
         obras: obrasLocaisUsuario,
         favoritas: obrasFavoritasUsuario,
@@ -160,6 +166,9 @@ export async function carregarPainelAutorSupabase(
     }
     if (!capitulosConfirmados || metricas.carregado === false) opcoes.onFalha?.();
     opcoes.onOrientacoes?.(orientacoesPorObra);
+    opcoes.onResumoAudiencia?.(
+      obterResumoAudienciaPainel(idsPublicados, metricas.carregado ? metricas.obras : undefined),
+    );
     return resultado;
   } catch (error) {
     opcoes.onFalha?.();

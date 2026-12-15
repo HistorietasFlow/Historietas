@@ -40,6 +40,7 @@ import { filtrarListaPorObrasDoUsuario } from "../lib/painel-autor-collection-ut
 import { normalizarObraPainel } from "../lib/painel-autor-work-normalizer";
 import type { ConfirmacaoRascunhosPainel } from "../lib/painel-autor-draft-chapters";
 import { mesclarObrasPainelAutor } from "../lib/painel-autor-work-merge-utils";
+import type { ResumoAudienciaPainel } from "../lib/painel-autor-summary-metrics";
 
 type UsePainelAutorInitialDataProps = {
   usuarioIdLogado: string;
@@ -63,6 +64,7 @@ export function usePainelAutorInitialData({
     contexto: typeof contexto;
     rascunhos: ConfirmacaoRascunhosPainel | null;
     orientacoesPorObra?: ReadonlyMap<string, OrientacoesObraPainel>;
+    resumoAudiencia?: ResumoAudienciaPainel;
   } | null>(null);
   useEffect(() => {
     if (verificandoUsuario || !usuarioIdLogado) {
@@ -177,6 +179,7 @@ export function usePainelAutorInitialData({
 
         let rascunhosRemotos: ConfirmacaoRascunhosPainel | null = null;
         let orientacoesRemotas: ReadonlyMap<string, OrientacoesObraPainel> | undefined;
+        let resumoAudienciaRemoto: ResumoAudienciaPainel | undefined;
         let falhaRemota = false;
         const dadosSupabase = await carregarPainelAutorSupabase(
           obrasUsuarioLogado,
@@ -187,6 +190,7 @@ export function usePainelAutorInitialData({
             usuarioIdEsperado: usuarioIdLogado,
             onFalha: () => { falhaRemota = true; },
             onOrientacoes: (dados) => { orientacoesRemotas = dados; },
+            onResumoAudiencia: (dados) => { resumoAudienciaRemoto = dados; },
           },
         );
 
@@ -246,6 +250,7 @@ export function usePainelAutorInitialData({
           contexto,
           rascunhos: rascunhosRemotos,
           orientacoesPorObra: orientacoesRemotas,
+          resumoAudiencia: resumoAudienciaRemoto,
         });
         setObrasFavoritas(dadosSupabase.favoritas);
         setObrasConcluidas(dadosSupabase.concluidas);
@@ -283,5 +288,6 @@ export function usePainelAutorInitialData({
   return {
     rascunhosConfirmados: rascunhos?.usuarioId === usuarioIdLogado ? rascunhos.porObra : undefined,
     orientacoesPorObra: dadosAtuais?.orientacoesPorObra,
+    resumoAudiencia: dadosAtuais?.resumoAudiencia,
   };
 }

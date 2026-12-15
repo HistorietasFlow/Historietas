@@ -44,6 +44,7 @@ import {
   topSearchShellStyle,
 } from "./lib/painel-autor-top-controls-style-utils";
 import {
+  audienceStatCardStyle,
   statCardStyle,
   statLabelStyle,
   statNumberStyle,
@@ -84,11 +85,13 @@ import {
 import { obterObrasComMetricasPainel } from "./lib/painel-autor-work-metrics";
 import { obterObrasFiltradasPainel } from "./lib/painel-autor-work-filtering";
 import { obterResumoMetricasPainel } from "./lib/painel-autor-summary-metrics";
+import { TEXTOS_RESUMO_AUDIENCIA } from "./lib/painel-autor-translations";
 import { compartilharObraPainel } from "./lib/painel-autor-share-action";
 import { abrirArquivoObraPainel } from "./lib/painel-autor-open-file-action";
 export default function PainelAutorPage() {
   const router = useRouter();
   const { language } = useHistorietasLanguage();
+  const textosAudiencia = TEXTOS_RESUMO_AUDIENCIA[language];
 
   const [obras, setObras] = useState<ObraLocal[]>([]);
   const [obrasFavoritas, setObrasFavoritas] = useState<string[]>([]);
@@ -128,7 +131,7 @@ export default function PainelAutorPage() {
     verificandoUsuario,
   });
 
-  const { rascunhosConfirmados, orientacoesPorObra } = usePainelAutorInitialData({
+  const { rascunhosConfirmados, orientacoesPorObra, resumoAudiencia } = usePainelAutorInitialData({
     usuarioIdLogado,
     verificandoUsuario,
     setObras,
@@ -439,6 +442,23 @@ export default function PainelAutorPage() {
               {totalArquivos === 1 ? "arquivo" : "arquivos"}
             </span>
           </div>
+
+          {(["visualizacoes", "avaliacoes"] as const).map((indicador) => (
+            <div
+              key={indicador}
+              role="group"
+              aria-labelledby={`resumo-audiencia-${indicador}`}
+              style={audienceStatCardStyle}
+              translate="no"
+            >
+              <strong style={statNumberStyle}>
+                {resumoAudiencia?.[indicador] ?? textosAudiencia.indisponivel}
+              </strong>
+              <span id={`resumo-audiencia-${indicador}`} style={statLabelStyle}>
+                {textosAudiencia[indicador]}
+              </span>
+            </div>
+          ))}
             </section>
           )}
 
@@ -526,7 +546,7 @@ export default function PainelAutorPage() {
                   style={criarFilterSheetOptionStyle(mostrarResumoPainel)}
                   aria-pressed={mostrarResumoPainel}
                 >
-                  <span>Mostrar os 8 mini cards</span>
+                  <span>Mostrar resumo geral</span>
                   <span
                     style={criarFilterSheetRadioStyle(mostrarResumoPainel)}
                     aria-hidden="true"
