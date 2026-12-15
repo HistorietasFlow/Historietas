@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import ObraDinamicaClient from "./ObraDinamicaClient";
 import { obterSnapshotObraPublica as carregarSnapshotObraPublica } from "../../../lib/cache/obrasPublicas";
+import { oferecerDownloadPiloto } from "../../../lib/server/downloads-piloto";
 import {
   DEFAULT_HISTORIETAS_LANGUAGE,
   type HistorietasLanguage,
@@ -99,6 +100,8 @@ export default async function ObraPage({ params }: PageProps) {
   }
 
   const slugCanonico = normalizarSlugParametro(obra.slug) || slug;
+  const urlDownloadPiloto = await oferecerDownloadPiloto(snapshot)
+    ? `/downloads?baixar=${encodeURIComponent(snapshot.slug)}` : undefined;
   const dadosEstruturados = criarJsonLdObraPublica({
     hrefCanonico: criarHrefCanonicoObra(slugCanonico),
     nome: obra.titulo || "",
@@ -116,7 +119,7 @@ export default async function ObraPage({ params }: PageProps) {
           __html: serializarJsonLdSeguro(dadosEstruturados),
         }}
       />
-      <ObraDinamicaClient snapshotInicial={snapshot} />
+      <ObraDinamicaClient snapshotInicial={snapshot} urlDownloadPiloto={urlDownloadPiloto} />
     </>
   );
 }

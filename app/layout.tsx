@@ -15,6 +15,7 @@ import {
   SITE_URL,
 } from "../lib/seo";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { downloadsHabilitadosNoServidor } from "../lib/server/downloads-piloto";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -324,6 +325,12 @@ export default function RootLayout({
               <span className="historietas-bottom-nav-label">Perfil</span>
             </Link>
 
+            {downloadsHabilitadosNoServidor() && (
+              <a href="/downloads" className="historietas-bottom-nav-item" aria-label="Downloads">
+                <span className="historietas-bottom-nav-icon" aria-hidden="true">↓</span>
+                <span className="historietas-bottom-nav-label">Downloads</span>
+              </a>
+            )}
             <AdminBottomNavItem />
           </nav>
 

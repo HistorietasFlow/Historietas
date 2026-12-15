@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121212">
+  <title>Downloads · Historietas</title>
+  <link rel="stylesheet" href="/downloads-offline/estilo.css">
+  <script type="module" src="/downloads-offline/tela.mjs"></script>
+</head>
+<body>
+  <header>
+    <a href="/" id="inicio"><img src="/icon-192.png" width="32" height="32" alt="">Historietas</a>
+    <a href="/downloads">Downloads</a>
+  </header>
+  <main>
+    <section id="biblioteca" aria-labelledby="titulo">
+      <h1 id="titulo" tabindex="-1">Downloads</h1>
+      <p id="aviso" role="status" aria-live="polite"></p>
+      <a id="entrar" href="/login" hidden>Entrar no Historietas</a>
+      <button id="cancelar" type="button" hidden>Cancelar download</button>
+      <ul id="obras" aria-label="Obras baixadas"></ul>
+    </section>
+    <section id="leitor" aria-labelledby="capitulo" hidden>
+      <button id="voltar" type="button">Voltar aos downloads</button>
+      <p id="obra"></p>
+      <h1 id="capitulo" tabindex="-1"></h1>
+      <div id="texto"></div>
+      <nav aria-label="Capítulos">
+        <button id="anterior" type="button">Capítulo anterior</button>
+        <button id="seguinte" type="button">Próximo capítulo</button>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>
