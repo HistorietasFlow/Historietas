@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "historietas-pwa-";
 const DOWNLOADS_ATIVOS = new URL(self.location.href).searchParams.get("downloads") === "1";
-const CACHE_NAME = `${CACHE_PREFIX}v3${DOWNLOADS_ATIVOS ? "-downloads" : ""}`;
+const CACHE_NAME = `${CACHE_PREFIX}${DOWNLOADS_ATIVOS ? "v4-downloads" : "v3"}`;
 const TELA_DOWNLOADS = "/downloads-offline/index.html";
 const ARQUIVOS_DOWNLOADS = [
   TELA_DOWNLOADS,

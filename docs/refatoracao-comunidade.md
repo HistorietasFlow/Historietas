@@ -3,9 +3,12 @@
 ## Biblioteca · piloto local de Downloads
 
 A tela de Downloads guarda capítulos de texto em IndexedDB por conta e
-abre a partir do PWA sem rede. O servidor combina a permissão simulada
-do autor com a projeção pública e o acesso da sessão atual. Ao reconectar,
+abre a partir do PWA sem rede. O servidor combina a permissão por obra
+salva pelo autor em **Editar obra** com a projeção pública e o acesso da
+sessão atual. Ao reconectar,
 uma retirada confirmada ou uma revisão nova invalida a cópia anterior.
+O download de cada obra tem limite de 4 MB, medido no JSON final em UTF-8.
+A tela informa o limite quando a obra é recusada por tamanho.
 [Roteiro com as duas contas fictícias](qa/downloads-piloto.md).
 
 ## Conta · chaves de acesso

@@ -1,12 +1,11 @@
 # Piloto local de Downloads
 
 Use uma cópia descartável do Historietas com Node.js 22, Docker e Supabase CLI
-2.116.0. Aplique o patch do piloto sobre a `main` no commit `e2b36e408`
-com `git am <arquivo-do-patch>`. O piloto é habilitado no build por
-`NEXT_PUBLIC_HISTORIETAS_DOWNLOADS_LOCAL=1`
-e exige Supabase em loopback. As duas contas, as quatro obras e o arquivo de
-permissões são criados pelo script de fixtures. O banco mantém as políticas
-e regras de publicação do projeto.
+2.116.0. O piloto é habilitado no build por
+`NEXT_PUBLIC_HISTORIETAS_DOWNLOADS_LOCAL=1` e exige Supabase em loopback.
+Inicie a instância descartável com as migrations da branch e prepare as
+duas contas e as quatro obras de teste. A Conta A pode alterar a permissão
+por obra. A Conta B tem acesso de leitura a obras públicas elegíveis.
 
 ## Iniciar no notebook Windows
 
@@ -71,11 +70,12 @@ arquivo `downloads-piloto.env` dentro do diretório temporário.
 7. Para interromper uma transferência, use limitação de rede no DevTools e
    cancele antes da conclusão. A obra só pode aparecer como disponível depois
    de terminar. Em uma transferência nova, restaurar a conexão deve permitir baixar de novo.
-8. Para simular retirada de permissão, entre como A e baixe de novo. No
-   notebook, salve temporariamente uma cópia de `permissoes-downloads.json` e
-   substitua seu conteúdo por `[]`. Ao reconectar, o texto baixado deve
-   desaparecer e o item deve mostrar **Download indisponível**. Restaure o
-   arquivo de fixtures ao terminar.
+8. No celular, baixe **O farol do piloto** com a Conta B e deixe o aparelho
+   offline. No notebook, entre com a Conta A, abra **Editar obra** e desmarque
+   **Permitir download para leitura offline**. Depois de reconectar o celular,
+   o texto baixado deve desaparecer e o item deve mostrar **Download
+   indisponível**. Marque a opção novamente para restaurar a permissão da
+   obra de teste.
 
 Ao encerrar, feche o servidor e limpe os dados de `localhost:3000` no perfil
 de teste. Remova os encaminhamentos do Android com `adb reverse --remove`
@@ -89,12 +89,19 @@ para descartar o banco.
   `/downloads`. As respostas da API e os capítulos ficam fora desse cache.
 - O tamanho exibido vem dos bytes UTF-8 do pacote de leitura. A cópia entra no
   IndexedDB em uma transação após receber o pacote inteiro.
+- A resposta completa de download tem limite de 4 MB decimais, contando o
+  JSON e os capítulos. Acima desse limite, a API retorna 413 e a tela exibe
+  um aviso. A cópia só é gravada após uma resposta completa e bem-sucedida.
 - A leitura offline requer a sessão já confirmada no navegador. Sair ou trocar
   de conta esconde a cópia anterior. Em modo avião a sessão e a permissão do
   autor só podem ser reavaliadas quando a conexão voltar. O navegador pode
   remover seu próprio armazenamento.
 - Uma versão nova exige atualizar o download. Uma negativa confirmada elimina
   os textos da cópia. Uma falha temporária conserva a última cópia disponível.
+- A permissão começa desligada para cada obra. A edição exige que a sessão
+  pertença ao autor. Para liberar, a obra deve ser pública e ter apenas
+  capítulos publicados de texto. O autor pode revogar a opção mesmo após
+  despublicar a obra.
 - Para repetir a automação com o servidor local em execução, instale as
   dependências de `qa` e o Chromium do Playwright. Execute
   `node --env-file=<downloads-piloto.env> qa/node_modules/@playwright/test/cli.js test --config qa/playwright.config.mjs downloads-piloto`

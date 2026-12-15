@@ -1,5 +1,6 @@
 import { slugRotaObra } from "../../obra/[slug]/lib/obra-public-snapshot";
 import { confirmarRevisaoDownloadPiloto, downloadsHabilitadosNoServidor, lerPacoteDownloadPiloto, montarPlanoDownloadPiloto } from "../../../lib/server/downloads-piloto";
+import { DownloadExcedeLimite, responderLimiteDownload, responderPacoteDownload } from "../../../lib/server/downloads-piloto-pacote.mjs";
 import { criarSupabaseServerClient } from "../../../lib/supabase/server";
 import { erroExigeLimpezaSessaoLocal, obterChaveSessaoSupabase } from "../../../lib/supabase/session-recovery.mjs";
 
@@ -26,14 +27,19 @@ export async function GET(request: Request) {
     const slug = slugRotaObra(`/obra/${encodeURIComponent(params.get("slug") ?? "")}`);
     if (!slug) return responder({ estado: "parametros_invalidos" }, 400);
     const plano = await montarPlanoDownloadPiloto(cliente, slug);
-    if (!plano || (params.get("modo") === "estado" && !(await confirmarRevisaoDownloadPiloto(plano)))) {
+    if (!plano || (params.get("modo") === "estado" && !(await confirmarRevisaoDownloadPiloto(cliente, plano)))) {
       return responder({ estado: "indisponivel", conta }, 403);
     }
     if (params.get("modo") === "estado") {
       return responder({ estado: "autorizado", conta, id: plano.snapshot.obraId, versao: plano.versao });
     }
-    const obra = await lerPacoteDownloadPiloto(cliente, plano);
-    return obra ? responder({ estado: "completo", conta, obra }) : responder({ estado: "indisponivel", conta }, 403);
+    try {
+      const obra = await lerPacoteDownloadPiloto(cliente, plano);
+      return obra ? responderPacoteDownload(conta, obra, headers) : responder({ estado: "indisponivel", conta }, 403);
+    } catch (erro) {
+      if (erro instanceof DownloadExcedeLimite) return responderLimiteDownload(conta, headers);
+      throw erro;
+    }
   } catch {
     return responder({ estado: "falha_temporaria" }, 503);
   }

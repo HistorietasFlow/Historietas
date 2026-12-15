@@ -1,56 +1,54 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import { obterSnapshotObraPublica, type SnapshotObraPublica } from "../cache/obrasPublicas";
 import { carregarTodasPaginasSupabase } from "../supabase/paginacao.mjs";
+import { criarSupabasePublicClient } from "../supabase/public";
 import { criarSupabaseServerClient } from "../supabase/server";
 import { lerProjecaoPublicaObra } from "./agendamento/ler-projecao-publica";
 import { downloadsPilotoAtivo } from "../downloads-piloto";
-import { idObraSupabaseValido, normalizarTexto } from "../utils";
+import { normalizarTexto } from "../utils";
+import { DownloadExcedeLimite, LIMITE_DOWNLOAD_BYTES } from "./downloads-piloto-pacote.mjs";
 
 type Cliente = Awaited<ReturnType<typeof criarSupabaseServerClient>>;
 type Capitulo = { id: string; ordem: number; titulo: string; texto: string };
 type Plano = { snapshot: SnapshotObraPublica; capitulos: SnapshotObraPublica["capitulos"]; versao: string };
 
 export function downloadsHabilitadosNoServidor() {
-  if (!downloadsPilotoAtivo || process.env.VERCEL || !process.env.HISTORIETAS_DOWNLOADS_PERMISSOES_LOCAL) return false;
+  if (!downloadsPilotoAtivo || process.env.VERCEL) return false;
   try {
     const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
     return ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   } catch { return false; }
 }
 
-function obraDeTexto(snapshot: SnapshotObraPublica) {
+export function obraPublicaDeTexto(snapshot: SnapshotObraPublica) {
   const formato = normalizarTexto(snapshot.obra.formato);
   return !/\b(manga|mangas|hq|hqs|quadrinho|quadrinhos|webtoon|webtoons|manhwa|manhua)\b/.test(formato) &&
     snapshot.capitulos.length > 0 && snapshot.capitulos.every(capitulo => capitulo.tipoConteudo === "texto");
 }
 
-async function autorPermite(snapshot: SnapshotObraPublica) {
-  const caminho = process.env.HISTORIETAS_DOWNLOADS_PERMISSOES_LOCAL;
-  if (!caminho) throw new Error("Arquivo de permissões do piloto ausente.");
-  const lista: unknown = JSON.parse(await readFile(caminho, "utf8"));
-  if (!Array.isArray(lista) || !lista.every(item => item &&
-    typeof item.obraId === "string" && idObraSupabaseValido(item.obraId) &&
-    typeof item.autorId === "string" && idObraSupabaseValido(item.autorId))) {
-    throw new Error("Arquivo de permissões do piloto inválido.");
-  }
-  return lista.some(item => item.obraId === snapshot.obraId && item.autorId === snapshot.obra.autorId);
+async function autorPermite(cliente: Cliente, snapshot: SnapshotObraPublica) {
+  const { data, error } = await cliente.from("obras").select("download_offline_permitido")
+    .eq("id", snapshot.obraId).eq("user_id", snapshot.obra.autorId).eq("publicado", true).maybeSingle();
+  if (error) throw error;
+  return data?.download_offline_permitido === true;
 }
 
 export async function oferecerDownloadPiloto(snapshot: SnapshotObraPublica) {
-  if (!downloadsHabilitadosNoServidor() || !obraDeTexto(snapshot)) return false;
-  try { return await autorPermite(snapshot); }
+  if (!downloadsHabilitadosNoServidor() || !obraPublicaDeTexto(snapshot)) return false;
+  try {
+    const cliente = criarSupabasePublicClient({
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+    });
+    return await autorPermite(cliente, snapshot);
+  }
   catch { return false; }
 }
 
 export async function montarPlanoDownloadPiloto(cliente: Cliente, slug: string): Promise<Plano | null> {
   const snapshot = await obterSnapshotObraPublica(slug);
-  if (!snapshot || !obraDeTexto(snapshot) || !(await autorPermite(snapshot))) return null;
-  const obra = await cliente.from("obras").select("id").eq("id", snapshot.obraId).eq("publicado", true).maybeSingle();
-  if (obra.error) throw obra.error;
-  if (!obra.data) return null;
+  if (!snapshot || !obraPublicaDeTexto(snapshot) || !(await autorPermite(cliente, snapshot))) return null;
 
   // A projeção anônima estabelece o conjunto público. A sessão atual só pode
   // baixar a interseção com a leitura permitida pela RLS do próprio leitor.
@@ -72,8 +70,10 @@ export async function montarPlanoDownloadPiloto(cliente: Cliente, slug: string):
 export async function lerPacoteDownloadPiloto(cliente: Cliente, plano: Plano) {
   const { snapshot, capitulos, versao } = plano;
   const autorizados = new Map(capitulos.map(capitulo => [capitulo.id, capitulo]));
+  let bytesCapitulos = 0;
   const dados = await carregarTodasPaginasSupabase<Capitulo>({
     nomeColecao: "textos para leitura offline",
+    tamanhoPagina: 25,
     buscarPagina: async (inicio, fim) => {
       const { data, error } = await cliente.rpc("listar_capitulos_projecao_publica", {
         p_slug: snapshot.slug, p_geracao: snapshot.geracao, p_revisao: snapshot.revisao,
@@ -90,7 +90,12 @@ export async function lerPacoteDownloadPiloto(cliente: Cliente, plano: Plano) {
           throw new Error("Capítulo inesperado no download.");
         }
         const capitulo = autorizados.get(row.id);
-        return { id: row.id, ordem: row.ordem, titulo: capitulo?.titulo ?? "", texto: capitulo ? row.texto : "" };
+        const item = { id: row.id, ordem: row.ordem, titulo: capitulo?.titulo ?? "", texto: capitulo ? row.texto : "" };
+        if (capitulo) {
+          bytesCapitulos += Buffer.byteLength(JSON.stringify(item));
+          if (bytesCapitulos > LIMITE_DOWNLOAD_BYTES) throw new DownloadExcedeLimite();
+        }
+        return item;
       }), error: null };
     },
   });
@@ -106,9 +111,9 @@ export async function lerPacoteDownloadPiloto(cliente: Cliente, plano: Plano) {
     autor: snapshot.obra.autor, versao, capitulos: selecionados };
 }
 
-export async function confirmarRevisaoDownloadPiloto(plano: Plano) {
+export async function confirmarRevisaoDownloadPiloto(cliente: Cliente, plano: Plano) {
   const atual = await lerProjecaoPublicaObra(plano.snapshot.slug);
-  if (atual.estado === "obra_indisponivel" || !(await autorPermite(plano.snapshot))) return false;
+  if (atual.estado === "obra_indisponivel" || !(await autorPermite(cliente, plano.snapshot))) return false;
   if (atual.obraId !== plano.snapshot.obraId || atual.geracao !== plano.snapshot.geracao || atual.revisao !== plano.snapshot.revisao) {
     throw new Error("A versão da obra mudou durante a conferência.");
   }

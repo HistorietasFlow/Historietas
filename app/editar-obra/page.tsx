@@ -9,6 +9,7 @@ import { historietasThemeCss, useHistorietasTheme } from "../../lib/historietasT
 import { useHistorietasLanguage } from "../../components/HistorietasLanguageProvider";
 import { EditarObraAssetUploads } from "./components/EditarObraAssetUploads";
 import { EditarObraContentRatingField } from "./components/EditarObraContentRatingField";
+import { EditarObraDownloadOfflineField } from "./components/EditarObraDownloadOfflineField";
 import { EditarObraFormatGenreFields } from "./components/EditarObraFormatGenreFields";
 import { EditarObraIdentityFields } from "./components/EditarObraIdentityFields";
 import { EditarObraLanguageBridge } from "./components/EditarObraLanguageBridge";
@@ -38,6 +39,7 @@ import {
   titleHeaderStyle,
 } from "./styles/editar-obra-layout-styles";
 import type { AvisoConteudo18 } from "../../lib/historietasAdultContent";
+import { downloadsPilotoAtivo } from "../../lib/downloads-piloto";
 import { useEditarObraDesktopMode } from "./hooks/useEditarObraDesktopMode";
 import { useEditarObraInitialLoad } from "./hooks/use-editar-obra-initial-load";
 import { useEditarObraAssetActions } from "./hooks/use-editar-obra-asset-actions";
@@ -368,6 +370,9 @@ function EditarObraPageContent() {
             />
 
             <EditarObraEditorialField editorial={editorial} idioma={language} processando={processando} onAlterar={marcarAlteracao} />
+            {downloadsPilotoAtivo && (
+              <EditarObraDownloadOfflineField key={obraId} obraId={obraId} idioma={language} />
+            )}
 
             <EditarObraTagField
               usarTagPersonalizada={usarTagPersonalizada}

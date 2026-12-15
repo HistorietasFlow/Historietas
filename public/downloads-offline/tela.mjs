@@ -215,6 +215,11 @@ async function baixar(slug) {
     if (!contaAtiva(conta) || !respostaDaConta(resposta, conta)) {
       throw new Error("Resposta temporariamente indisponível.");
     }
+    if (resposta.http === 413 && resposta.estado === "limite_excedido") {
+      const limite = new Intl.NumberFormat("pt-BR").format(resposta.limiteBytes / 1_000_000);
+      avisar(`Esta obra ultrapassa o limite de ${limite} MB para baixar e ler offline.`);
+      return;
+    }
     if (resposta.http === 403 && resposta.estado === "indisponivel") {
       await conferirObras(conta, contaAtiva);
       await mostrarObras(conta);
