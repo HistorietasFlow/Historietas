@@ -12,7 +12,6 @@ assert.ok(origem.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].inc
 assert.ok(chave && segredo && !process.env.VERCEL);
 assert.ok(process.argv[2], "Informe o diretório local descartável para criar as fixtures.");
 const pasta = resolve(process.argv[2]);
-const permissoes = resolve(pasta, "permissoes-downloads.json");
 
 const cliente = key => createClient(url, key, {
   auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
@@ -65,23 +64,24 @@ async function criarObra(slug, titulo, formato, publicada) {
     publicado: indice < 2, criado_em: data, atualizado_em: data,
   }))));
   if (publicada) await obter(autor.sessao.from("obras").update({ publicado: true }).eq("id", id));
-  return { slug, id, autorId: autor.id };
+  return { slug, id };
 }
 
 const publica = await criarObra("farol-piloto", "O farol do piloto", "Conto", true);
 const semPermissao = await criarObra("sem-permissao-piloto", "A ilha reservada", "Conto", true);
 const privada = await criarObra("privada-piloto", "O manuscrito privado", "Conto", false);
 const hq = await criarObra("hq-piloto", "HQ do piloto", "HQ", true);
-const par = [publica, privada, hq].map(({ id, autorId }) => ({ obraId: id, autorId }));
-await writeFile(permissoes, JSON.stringify(par), { mode: 0o600, flag: "wx" });
+await obter(autor.sessao.from("obras").update({ download_offline_permitido: true })
+  .in("id", [publica.id, privada.id, hq.id]));
 
 const chaves = {
   NEXT_PUBLIC_HISTORIETAS_DOWNLOADS_LOCAL: "1",
-  HISTORIETAS_DOWNLOADS_PERMISSOES_LOCAL: permissoes,
   NEXT_PUBLIC_SUPABASE_URL: url,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: chave,
   E2E_DOWNLOADS_OBRA: publica.id,
   E2E_DOWNLOADS_SEM_PERMISSAO: semPermissao.id,
+  E2E_DOWNLOADS_PRIVADA: privada.id,
+  E2E_DOWNLOADS_HQ: hq.id,
   E2E_DOWNLOADS_A_EMAIL: autor.email,
   E2E_DOWNLOADS_A_SENHA: autor.senha,
   E2E_DOWNLOADS_B_EMAIL: leitor.email,

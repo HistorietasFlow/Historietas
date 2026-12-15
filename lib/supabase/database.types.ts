@@ -1318,6 +1318,7 @@ export type Database = {
           capa_url: string
           classificacao_indicativa: string
           criada_em: string
+          download_offline_permitido: boolean
           formato: string
           genero: string
           id: string
@@ -1344,6 +1345,7 @@ export type Database = {
           capa_url?: string
           classificacao_indicativa?: string
           criada_em?: string
+          download_offline_permitido?: boolean
           formato?: string
           genero?: string
           id?: string
@@ -1370,6 +1372,7 @@ export type Database = {
           capa_url?: string
           classificacao_indicativa?: string
           criada_em?: string
+          download_offline_permitido?: boolean
           formato?: string
           genero?: string
           id?: string

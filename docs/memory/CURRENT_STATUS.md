@@ -2,11 +2,12 @@
 
 ### Melhoria nº 13 — Downloads para leitura offline
 
-Piloto local em branch isolada a partir de `e2b36e408`. Inclui autorização
-no servidor, Downloads no IndexedDB por conta e abertura offline pelo
-endereço inicial do PWA. As permissões de autor são simuladas em um arquivo
-de fixtures. O piloto passou no Android físico. O app instalado abriu pelo
+Piloto integrado à main pela PR #2386, disponível no ambiente local.
+Inclui autorização no servidor, Downloads no IndexedDB por conta e abertura
+offline pelo endereço inicial do PWA. No Android físico, o app abriu pelo
 ícone em modo avião e leu os dois capítulos da obra de teste.
+A atualização em revisão guarda a escolha do autor em cada obra, com
+permissão desligada por padrão e limite de 4 MB no JSON completo em UTF-8.
 [Roteiro do piloto](../qa/downloads-piloto.md).
 
 ### Melhoria nº 14 — Passkeys no login e nas configurações

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { devices, expect, test } from "@playwright/test";
@@ -6,16 +6,19 @@ import { createClient } from "@supabase/supabase-js";
 import { loginWithCredentials } from "./helpers.mjs";
 
 const {
-  HISTORIETAS_DOWNLOADS_PERMISSOES_LOCAL: caminhoPermissoes,
   E2E_DOWNLOADS_A_EMAIL: emailA, E2E_DOWNLOADS_A_SENHA: senhaA,
   E2E_DOWNLOADS_B_EMAIL: emailB, E2E_DOWNLOADS_B_SENHA: senhaB,
   E2E_DOWNLOADS_OBRA: obraId,
+  E2E_DOWNLOADS_SEM_PERMISSAO: obraSemPermissaoId,
+  E2E_DOWNLOADS_PRIVADA: obraPrivadaId,
+  E2E_DOWNLOADS_HQ: obraHqId,
   NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: chavePublica,
 } = process.env;
-const ativo = process.env.NEXT_PUBLIC_HISTORIETAS_DOWNLOADS_LOCAL === "1" && Boolean(caminhoPermissoes && obraId);
+const ativo = process.env.NEXT_PUBLIC_HISTORIETAS_DOWNLOADS_LOCAL === "1" && Boolean(obraId);
 const obra = "/obra/farol-piloto";
 const api = "/api/downloads-piloto";
+const apiPermissao = id => `${api}/permissao?obraId=${id}`;
 const tamanho = /\d(?:,\d)? KB · Disponível offline/;
 const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["Pixel 7"];
 
@@ -117,6 +120,49 @@ test("API exige sessão, permissão do autor, obra pública de texto e capítulo
   }
 });
 
+test("só o autor libera e revoga o download em Editar obra", async ({ page, context, baseURL }) => {
+  const rota = apiPermissao(obraSemPermissaoId);
+  const atualizar = (url, permitido) => context.request.put(url, {
+    headers: { Origin: new URL(baseURL).origin },
+    data: { permitido },
+  });
+  expect((await context.request.get(rota)).status()).toBe(401);
+  await entrar(page, "B");
+  expect((await context.request.get(rota)).status()).toBe(404);
+  expect((await atualizar(rota, true)).status()).toBe(404);
+  expect((await context.request.get(`${api}?slug=sem-permissao-piloto`)).status()).toBe(403);
+  await sair(page);
+  await entrar(page);
+  expect((await atualizar(apiPermissao(obraPrivadaId), true)).status()).toBe(409);
+  expect((await atualizar(apiPermissao(obraHqId), true)).status()).toBe(409);
+  expect((await context.request.put(rota, {
+    headers: { Origin: "https://origem-externa.invalid" },
+    data: { permitido: true },
+  })).status()).toBe(403);
+
+  try {
+    await page.goto(`/editar-obra?obraId=${obraSemPermissaoId}`);
+    const controle = page.getByRole("checkbox", { name: "Permitir download para leitura offline" });
+    await expect(controle).toBeEnabled();
+    await expect(controle).not.toBeChecked();
+    await controle.press("Space");
+    await expect(page.getByText("Download permitido.", { exact: true })).toBeVisible();
+    await expect(controle).toBeChecked();
+    expect((await context.request.get(`${api}?slug=sem-permissao-piloto`)).status()).toBe(200);
+    await page.reload();
+    await expect(controle).toBeChecked();
+    await controle.press("Space");
+    await expect(page.getByText("Permissão de download retirada.", { exact: true })).toBeVisible();
+    await expect(controle).not.toBeChecked();
+    expect((await context.request.get(`${api}?slug=sem-permissao-piloto`)).status()).toBe(403);
+    await page.reload();
+    await expect(controle).toBeEnabled();
+    await expect(controle).not.toBeChecked();
+  } finally {
+    expect((await atualizar(rota, false)).status()).toBe(200);
+  }
+});
+
 test("trocar de conta mantém a cópia separada e sair impede a reabertura offline", async ({ page, context }) => {
   await entrar(page);
   await baixar(page);
@@ -161,6 +207,23 @@ test("uma resposta interrompida e uma falha de cota não criam cópia parcial", 
   await baixar(page);
 });
 
+test("uma obra maior que 4 MB exibe o limite e não entra nos Downloads", async ({ page }) => {
+  await entrar(page);
+  const sessao = await page.request.get(api);
+  expect(sessao.ok()).toBe(true);
+  const { conta } = await sessao.json();
+  await page.route(/\/api\/downloads-piloto\?slug=farol-piloto$/, rota => rota.fulfill({
+    status: 413,
+    json: { estado: "limite_excedido", conta, limiteBytes: 4_000_000 },
+  }));
+
+  await page.goto("/downloads?baixar=farol-piloto");
+  await expect(page.getByRole("status")).toHaveText("Esta obra ultrapassa o limite de 4 MB para baixar e ler offline.");
+  await expect(page.getByText("Nenhuma obra baixada.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Nenhuma obra baixada.")).toBeVisible();
+});
+
 async function reconectar(context, page) {
   await context.setOffline(false);
   await page.waitForFunction(() => navigator.onLine);
@@ -168,15 +231,25 @@ async function reconectar(context, page) {
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
 }
 
+async function definirPermissaoFarol(permitido) {
+  const autor = createClient(supabaseUrl, chavePublica, { auth: { persistSession: false, autoRefreshToken: false } });
+  const login = await autor.auth.signInWithPassword({ email: emailA, password: senhaA });
+  expect(login.error).toBeNull();
+  const { data, error } = await autor.from("obras").update({ download_offline_permitido: permitido })
+    .eq("id", obraId).select("download_offline_permitido").single();
+  expect(error).toBeNull();
+  expect(data.download_offline_permitido).toBe(permitido);
+}
+
 test("reconexão conserva falha temporária e retira uma permissão confirmada", async ({ page, context }) => {
-  await entrar(page);
+  await entrar(page, "B");
   await baixar(page);
-  const anterior = await readFile(caminhoPermissoes, "utf8");
+  const checagem = /\/api\/downloads-piloto\?slug=farol-piloto&modo=estado$/;
   try {
     await context.setOffline(true);
     await page.reload();
     await expect(page.getByRole("button", { name: "Ler offline" })).toBeVisible();
-    await writeFile(caminhoPermissoes, "{");
+    await page.route(checagem, rota => rota.fulfill({ status: 503, json: { estado: "falha_temporaria" } }));
     await Promise.all([
       page.waitForResponse(resp => resp.url().includes("modo=estado") && resp.status() === 503),
       reconectar(context, page),
@@ -185,7 +258,8 @@ test("reconexão conserva falha temporária e retira uma permissão confirmada",
     await context.setOffline(true);
     await page.getByRole("button", { name: "Ler offline" }).click();
     await expect(page.getByText(/O farol ilumina a baía/)).toBeVisible();
-    await writeFile(caminhoPermissoes, JSON.stringify(JSON.parse(anterior).filter(item => item.obraId !== obraId)));
+    await page.unroute(checagem);
+    await definirPermissaoFarol(false);
     await reconectar(context, page);
     await expect(page.getByText("Download indisponível.", { exact: true })).toBeVisible();
     await expect(page.getByText(/O farol ilumina a baía/)).toHaveCount(0);
@@ -194,7 +268,7 @@ test("reconexão conserva falha temporária e retira uma permissão confirmada",
     await expect(page.getByText("Download indisponível.", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Ler offline" })).toHaveCount(0);
   } finally {
-    await writeFile(caminhoPermissoes, anterior);
+    await definirPermissaoFarol(true);
   }
 });
 
@@ -250,10 +324,9 @@ test("a conexão retomada na Home também invalida a cópia revogada", async ({ 
     page.waitForResponse(resp => resp.url().endsWith("modo=estado") && resp.status() === 200),
     page.goto("/"),
   ]);
-  const anterior = await readFile(caminhoPermissoes, "utf8");
   try {
     await context.setOffline(true);
-    await writeFile(caminhoPermissoes, "[]");
+    await definirPermissaoFarol(false);
     await Promise.all([
       page.waitForResponse(resp => resp.url().endsWith("modo=estado") && resp.status() === 403),
       reconectar(context, page),
@@ -268,6 +341,6 @@ test("a conexão retomada na Home também invalida a cópia revogada", async ({ 
     await page.reload();
     await expect(page.getByText("Download indisponível.", { exact: true })).toBeVisible();
   } finally {
-    await writeFile(caminhoPermissoes, anterior);
+    await definirPermissaoFarol(true);
   }
 });

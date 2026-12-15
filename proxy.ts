@@ -267,7 +267,8 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/downloads-offline/")) {
     return pilotoLocal ? NextResponse.next() : new NextResponse(null, { status: 404 });
   }
-  if (pilotoLocal && (pathname === "/api/downloads-piloto" || pathname === "/downloads")) {
+  if (pilotoLocal && (pathname === "/api/downloads-piloto" ||
+    pathname === "/api/downloads-piloto/permissao" || pathname === "/downloads")) {
     return NextResponse.next();
   }
 
