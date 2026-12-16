@@ -38,6 +38,7 @@ type RouterEditarObra = {
 type UseEditarObraInitialLoadProps = {
   router: RouterEditarObra;
   iniciarCargaEditorial: ReturnType<typeof useEditarObraEditorial>["iniciarCarga"];
+  onCarregarClima: (valor: unknown) => void;
   setObraId: Dispatch<SetStateAction<string>>;
   setUsuarioIdLogado: Dispatch<SetStateAction<string>>;
   setObras: Dispatch<SetStateAction<ObraLocal[]>>;
@@ -68,6 +69,7 @@ type UseEditarObraInitialLoadProps = {
 export function useEditarObraInitialLoad({
   router,
   iniciarCargaEditorial,
+  onCarregarClima,
   setObraId,
   setUsuarioIdLogado,
   setObras,
@@ -255,6 +257,7 @@ export function useEditarObraInitialLoad({
 
         if (cancelado || !carga.atual()) return;
         carga.confirmar(obraSupabase);
+        onCarregarClima(obraSupabase.clima_historia);
         // Falha do cache não deve esconder a obra confirmada remotamente.
         setObras(obrasAtualizadas);
         aplicarObraNoFormulario(obraSupabaseComAutorProfile, nomeProfileUsuario);
@@ -286,6 +289,7 @@ export function useEditarObraInitialLoad({
   }, [
     search,
     iniciarCargaEditorial,
+    onCarregarClima,
     router,
     setObraId,
     setUsuarioIdLogado,

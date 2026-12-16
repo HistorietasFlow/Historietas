@@ -5,6 +5,7 @@ export type ObraSupabaseRow = {
   user_id: string;
   status_editorial?: "em_andamento" | "concluida" | "pausada" | null;
   status_editorial_versao?: string | null;
+  clima_historia?: string | null;
   titulo: string | null;
   autor: string | null;
   genero: string | null;
@@ -32,15 +33,21 @@ export async function carregarObraSupabaseEdicaoObra(
   obraId: string,
   userId: string,
 ): Promise<ObraSupabaseRow | null> {
-  const { data: obraSupabase, error: erroObraSupabase } = await supabase
+  const campos = "id,user_id,status_editorial,status_editorial_versao,titulo,autor,genero,formato,classificacao_indicativa,avisos_conteudo,sinopse,tags,capa_url,capa_nome,arquivo_url,arquivo_nome,arquivo_tipo,arquivo_tamanho,arquivo_categoria,publicado,visualizacoes,slug,link,criada_em,atualizado_em";
+  const carregar = <Campos extends string>(selecao: Campos) => supabase
     .from("obras")
-    .select(
-      "id,user_id,status_editorial,status_editorial_versao,titulo,autor,genero,formato,classificacao_indicativa,avisos_conteudo,sinopse,tags,capa_url,capa_nome,arquivo_url,arquivo_nome,arquivo_tipo,arquivo_tamanho,arquivo_categoria,publicado,visualizacoes,slug,link,criada_em,atualizado_em",
-    )
+    .select(selecao)
     .eq("id", obraId)
     .eq("user_id", userId)
     .limit(1)
     .maybeSingle();
+
+  const comClima = await carregar(`${campos},clima_historia`);
+  // A edição continua disponível durante a transição do esquema.
+  const { data: obraSupabase, error: erroObraSupabase } =
+    comClima.error?.code === "42703" && comClima.error.message.includes("clima_historia")
+      ? await carregar(campos)
+      : comClima;
 
   if (erroObraSupabase) {
     console.warn("Não consegui carregar a obra no Supabase:", erroObraSupabase.message);

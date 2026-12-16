@@ -34,6 +34,7 @@ type OpcoesCarregamentoInicialExplorar = {
   setFiltroTag: Dispatch<SetStateAction<string>>;
   setTagExcluida: Dispatch<SetStateAction<string>>;
   setStatusEditorial: Dispatch<SetStateAction<string>>;
+  setClima: Dispatch<SetStateAction<string>>;
   setGeneroExcluido: Dispatch<SetStateAction<string>>;
   setNotaMinima: Dispatch<SetStateAction<number | null>>;
   setUsuarioLogado: Dispatch<SetStateAction<boolean>>;
@@ -62,6 +63,7 @@ export function useExplorarInitialLoad(opcoes: OpcoesCarregamentoInicialExplorar
       setTagExcluida,
       setGeneroExcluido,
       setStatusEditorial,
+      setClima,
       setNotaMinima,
       setUsuarioLogado,
       setObrasLocais,
@@ -90,6 +92,7 @@ export function useExplorarInitialLoad(opcoes: OpcoesCarregamentoInicialExplorar
       setTagExcluida(filtrosCompartilhaveis.tagExcluida || "");
       setGeneroExcluido(filtrosCompartilhaveis.generoExcluido || "");
       setStatusEditorial(filtrosCompartilhaveis.statusEditorial || "");
+      setClima(filtrosCompartilhaveis.clima || "");
       setNotaMinima(filtrosCompartilhaveis.notaMinima ?? null);
 
       try {
@@ -150,7 +153,7 @@ export function useExplorarInitialLoad(opcoes: OpcoesCarregamentoInicialExplorar
 
         // The query hook owns the filtered request. Do not fetch the broad initial
         // selection first (nor any selection for an invalid shared interval).
-        if (intervalo.minimo !== "" || intervalo.maximo !== "") return;
+        if (filtrosCompartilhaveis.clima || intervalo.minimo !== "" || intervalo.maximo !== "") return;
         const resultadoCatalogo = await carregarObrasPublicadasSupabase(
           obrasNormalizadas,
           userIdAtual

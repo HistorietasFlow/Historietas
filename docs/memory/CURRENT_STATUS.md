@@ -1,5 +1,15 @@
 # Estado atual
 
+### Melhoria nº 8 — Clima da história
+
+Nova obra e Editar obra permitem informar Leve, Tenso ou Sombrio.
+A migration `20261216122456_adicionar_clima_da_historia.sql` grava a escolha
+em `obras.clima_historia`. Obras antigas e escolhas em branco têm valor nulo.
+O Explorar combina `clima` na URL com os demais filtros de Obras e consulta
+o catálogo antes da paginação. Sem clima ativo, obras com valor nulo seguem
+elegíveis. As assinaturas anteriores do catálogo permanecem disponíveis.
+A migration deve ser aplicada antes do deploy que expõe o campo e o filtro.
+
 ### Melhoria nº 1 — Origem das visualizações de obras
 
 O registro de visualizações da página da obra aceita as categorias

@@ -18,6 +18,7 @@ type UseExplorarRouteFilterSyncParams = {
   setTagExcluida: Dispatch<SetStateAction<string>>;
   setGeneroExcluido: Dispatch<SetStateAction<string>>;
   setStatusEditorial: Dispatch<SetStateAction<string>>;
+  setClima: Dispatch<SetStateAction<string>>;
   setNotaMinima: Dispatch<SetStateAction<number | null>>;
 };
 
@@ -32,6 +33,7 @@ export function useExplorarRouteFilterSync({
   setTagExcluida,
   setGeneroExcluido,
   setStatusEditorial,
+  setClima,
   setNotaMinima,
 }: UseExplorarRouteFilterSyncParams) {
   useEffect(() => {
@@ -46,6 +48,7 @@ export function useExplorarRouteFilterSync({
       setTagExcluida(filtros.tagExcluida || "");
       setGeneroExcluido(filtros.generoExcluido || "");
       setStatusEditorial(filtros.statusEditorial || "");
+      setClima(filtros.clima || "");
       setNotaMinima(filtros.notaMinima ?? null);
     });
   }, [
@@ -59,6 +62,7 @@ export function useExplorarRouteFilterSync({
     setTagExcluida,
     setGeneroExcluido,
     setStatusEditorial,
+    setClima,
     setNotaMinima,
   ]);
 }

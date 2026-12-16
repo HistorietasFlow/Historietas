@@ -11,6 +11,7 @@ export function contarFiltrosAvancadosAtivosExplorar({
   tagExcluida = "",
   generoExcluido = "",
   statusEditorial = "",
+  clima = "",
   notaMinima = null,
   palavrasAtivas = false,
   filtroClassificacao,
@@ -24,6 +25,7 @@ export function contarFiltrosAvancadosAtivosExplorar({
   tagExcluida?: string;
   generoExcluido?: string;
   statusEditorial?: string;
+  clima?: string;
   notaMinima?: number | null;
   palavrasAtivas?: boolean;
   filtroClassificacao: string;
@@ -37,6 +39,7 @@ export function contarFiltrosAvancadosAtivosExplorar({
     Boolean(tagExcluida),
     Boolean(generoExcluido),
     Boolean(statusEditorial),
+    Boolean(clima),
     notaMinima !== null,
     palavrasAtivas,
     filtroClassificacao !== "todos",
