@@ -52,7 +52,7 @@ export function dataDiarioPerfilFormatada(dataIso: string) {
 }
 
 export function montarDiarioPerfilLocal(
-  perfil: AutorPerfil,
+  perfil: Pick<AutorPerfil, "obras">,
   obrasFavoritasIds: string[],
   obrasConcluidasIds: string[],
   obrasSeguidasIds: string[],

@@ -1,18 +1,19 @@
 # Problemas conhecidos e soluções
 
-## QA da Biblioteca — aguardar a consulta da aba do perfil
+## Biblioteca — preservar o foco quando chegam as métricas
 
-Na CI da #2395, o teste de formatos da Biblioteca perdeu o foco entre
-`Todos` e `Conto` e o Axe relatou que o grupo de formatos não foi
-encontrado. O clique na aba Biblioteca agenda uma nova carga das coleções.
-Enquanto essa carga começa, os controles podem ainda exibir a coleção
-anterior, que é retirada durante o carregamento.
+A CI da #2395 registrou perda de foco nos formatos da Biblioteca e falha
+do Axe ao localizar o grupo. Aguardar a consulta inicial da Biblioteca não
+resolveu a falha. Ao atrasar a resposta de `obter_metricas_conteudos` até
+`Conto` estar selecionado, o teste reproduziu a perda de foco. A resposta
+recriava o objeto do perfil, acionava uma nova carga do Diário e desmontava
+os controles da Biblioteca.
 
-O teste acompanha a nova requisição de `seguindo_obras` do perfil fictício
-desde o clique, confere a resposta e aguarda a aba e as obras esperadas.
-Depois valida Tab, Enter e o Axe com `Conto` ativo. Ao trocar entre
-`Tudo` e `Quero ler`, também confirma as opções de cada aba, pois
-`Conto` pode continuar ativo nas duas.
+A sincronização usa o identificador do perfil e as obras que a Biblioteca
+consulta, preservando as dependências de privacidade e das coleções.
+O cenário de regressão libera a resposta real de métricas após selecionar
+`Conto` por teclado, verifica a atualização da curtida no cartão e
+confere se o foco permanece no filtro antes de rodar o Axe.
 
 ## QA login mobile — alerta global não identifica erro do formulário (17/11/2026)
 

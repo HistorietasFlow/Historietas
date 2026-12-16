@@ -46,6 +46,8 @@ async function criarBiblioteca(admin, id) {
   }));
   const inseridas = await admin.from("obras").insert(obras);
   expect(inseridas.error).toBeNull();
+  const curtida = await admin.from("obra_curtidas").insert({obra_id: obras[0].id, user_id: id});
+  expect(curtida.error).toBeNull();
   const queroLer = await admin.from("seguindo_obras").insert(obras.flatMap((obra, indice) => indice === 4 ? [] : [{
     user_id: id, obra_id: obra.id, visibilidade: indice === 5 ? "privado" : "publico",
   }]));
@@ -67,10 +69,15 @@ for (const [dispositivo, viewport] of [["desktop", {width: 1440, height: 900}], 
       exigirLoopback(baseURL);
       const admin = createClient(api, adminKey, {auth: {persistSession: false, autoRefreshToken: false}});
       const id = randomUUID();
+      const {promise: aguardarMetricas, resolve: liberarMetricas} = Promise.withResolvers();
 
       try {
         await criarBiblioteca(admin, id);
         await loginAsVisitor(page);
+        await page.route(new URL("/rest/v1/rpc/obter_metricas_conteudos", api).href, async (route) => {
+          if (route.request().postDataJSON()?.p_obra_ids?.length) await aguardarMetricas;
+          await route.continue();
+        });
         await page.goto(`/perfil-autor?userId=${id}`, {waitUntil: "domcontentloaded"});
         const biblioteca = page.getByRole("button", {name: "Biblioteca", exact: true});
         await expect(biblioteca).toBeVisible();
@@ -116,6 +123,11 @@ for (const [dispositivo, viewport] of [["desktop", {width: 1440, height: 900}], 
         await expect(card(1)).toBeVisible();
         await expect(card(2)).toHaveCount(0);
         await expect(card(3)).toHaveCount(0);
+        // As métricas devem atualizar o cartão sem desmontar o filtro que está em uso.
+        await expect(card(0)).toContainText(/❤️\s*0/);
+        liberarMetricas();
+        await expect(card(0)).toContainText(/❤️\s*1/);
+        await expect(conto).toBeFocused();
         const axe = await new AxeBuilder({page}).include('[aria-label="Formatos da Biblioteca"]').analyze();
         expect(axe.violations.filter(({impact}) => ["serious", "critical"].includes(impact))).toEqual([]);
 
@@ -146,6 +158,7 @@ for (const [dispositivo, viewport] of [["desktop", {width: 1440, height: 900}], 
         await expect(formatos.getByRole("button")).toHaveText(["Todos", "Conto", "Microficção"]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
       } finally {
+        liberarMetricas();
         const removido = await admin.auth.admin.deleteUser(id);
         expect(removido.error).toBeNull();
       }

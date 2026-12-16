@@ -88,7 +88,7 @@ test("página delega a resolução e mantém seus consumidores", () => {
   );
   assert.match(
     pagina,
-    /\} = obterEstadoAlvoPerfilAutor\(\{[\s\S]*?obras,[\s\S]*?totaisInteracoesObras,[\s\S]*?perfilUsuarioRemoto,[\s\S]*?autorSelecionado,[\s\S]*?autorIdSelecionado,[\s\S]*?usuarioIdLogado,[\s\S]*?autenticacaoCarregada,[\s\S]*?\}\);/,
+    /\} = useMemo\(\s*\(\) =>\s*obterEstadoAlvoPerfilAutor\(\{[\s\S]*?obras,[\s\S]*?totaisInteracoesObras,[\s\S]*?perfilUsuarioRemoto,[\s\S]*?autorSelecionado,[\s\S]*?autorIdSelecionado,[\s\S]*?usuarioIdLogado,[\s\S]*?autenticacaoCarregada,[\s\S]*?carregamentoAtual,[\s\S]*?\}\),/,
   );
   assert.doesNotMatch(pagina, /const perfisAutores = montarPerfisAutoresPorObras/);
   assert.doesNotMatch(pagina, /const perfilUsuarioRemotoComoAutor/);

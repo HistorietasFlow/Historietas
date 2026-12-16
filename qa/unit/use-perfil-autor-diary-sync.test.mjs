@@ -14,7 +14,7 @@ const pagina = readFileSync(
   "utf8",
 );
 
-test("Perfil memoiza o estado-alvo para não reiniciar o Diário em renders internos", () => {
+test("Perfil memoiza o estado-alvo com os totais de interação", () => {
   assert.match(
     pagina,
     /import \{ Suspense, useCallback, useMemo, useRef, useState \} from "react";/,
@@ -35,7 +35,7 @@ test("Perfil de Autor delega a sincronização do Diário", () => {
 });
 
 test("hook preserva fallback e fonte do Diário", () => {
-  assert.match(source, /if \(!perfilAtual\)/);
+  assert.match(source, /if \(autorId === undefined\)/);
   assert.match(source, /setDiarioPerfil\(diarioPerfilVazio\)/);
   assert.match(source, /bibliotecaPerfilVisivel/);
   assert.match(source, /const userIdFonteDiario = userIdPerfil;/);
