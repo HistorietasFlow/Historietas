@@ -28,6 +28,12 @@ test("Data API nega RPCs de visualizacao a anon e authenticated, inclusive legad
         const args = { [`p_${type}_id`]: id };
         const current = await supabase.rpc(`registrar_visualizacao_${type}`, { ...args, p_chave_visitante: "a".repeat(64) });
         expect(current.error?.code).toBe("42501");
+        if (type === "obra") {
+          const comOrigem = await supabase.rpc("registrar_visualizacao_obra", {
+            ...args, p_chave_visitante: "a".repeat(64), p_origem: "explorar",
+          });
+          expect(comOrigem.error?.code).toBe("42501");
+        }
         const legacy = await supabase.rpc(`incrementar_visualizacao_${type}`, { [`${type}_id_param`]: id });
         expect(legacy.error?.code).toBe("42501");
       }
