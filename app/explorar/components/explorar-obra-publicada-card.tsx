@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AcoesComPrevia } from "./explorar-previa";
 import { useHistorietasLanguage } from "../../../components/HistorietasLanguageProvider";
+import { LinkObraComOrigem } from "../../../components/LinkObraComOrigem";
 import { criarSlugBase } from "../../../lib/utils";
 import type { ObraLocal } from "../lib/explorar-work-normalizers";
 import { normalizarContadorExplorar, totalCurtidasObra, totalComentariosObra, calcularProgressoLeitura } from "../lib/explorar-work-normalizers";
@@ -61,8 +62,9 @@ export default function ObraPublicadaCard({
 
   return (
     <article style={isDesktop ? criarDesktopPublishedCardTemaStyle() : criarPublishedCardTemaStyle()}>
-      <Link
+      <LinkObraComOrigem
         href={paginaPublicaHref}
+        origem="explorar"
         style={
           isDesktop
             ? criarDesktopPublishedCoverStyle(obra.capa)
@@ -75,7 +77,7 @@ export default function ObraPublicadaCard({
         }
       >
         {!obra.capa && null}
-      </Link>
+      </LinkObraComOrigem>
 
       <div style={isDesktop ? desktopPublishedInfoStyle : publishedInfoStyle}>
         <div style={cardTopStyle}>
@@ -173,13 +175,14 @@ export default function ObraPublicadaCard({
               {traduzirGeneroExplorar(obra.genero, language)}
             </span>
 
-            <Link
+            <LinkObraComOrigem
               href={paginaPublicaHref}
+              origem="explorar"
               data-historietas-page-background-action="true"
               style={criarCardPrimaryActionStyle(isDesktop)}
             >
               {traduzirTextoExplorar("Ver obra", language)}
-            </Link>
+            </LinkObraComOrigem>
           </div>
         </AcoesComPrevia>
       </div>

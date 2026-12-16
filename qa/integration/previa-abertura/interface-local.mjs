@@ -32,7 +32,8 @@ async function abrirExplorar(browser, origem, tamanho, prefixo) {
   const pedidos = [];
   pagina.on("request", req => { if (new URL(req.url()).pathname.endsWith("/previa")) pedidos.push(req.url()); });
   await pagina.goto(origem + "/explorar?categoria=Fantasia", { waitUntil: "domcontentloaded", timeout: 90000 });
-  const card = pagina.locator("article").filter({ has: pagina.locator('a[href="/obra/' + prefixo + 'publicada"]') }).first();
+  const link = pagina.locator(`a[href="/obra/${prefixo}publicada?origem_visualizacao=explorar"]`);
+  const card = pagina.locator("article").filter({ has: link }).first();
   await expect(card).toBeVisible({ timeout });
   const botao = card.getByRole("button");
   return { contexto, pagina, card, botao, pedidos };

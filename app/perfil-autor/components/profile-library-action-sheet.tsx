@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LinkObraComOrigem } from "../../../components/LinkObraComOrigem";
 
 import { obterIndicadorSelecaoPerfilAutor } from "../lib/profile-display-utils";
 import {
@@ -69,13 +69,14 @@ export function ProfileLibraryActionSheet({
         </ProfileWorkActionSheetHeader>
 
         <ProfileWorkActionSheetActions>
-          <Link
+          <LinkObraComOrigem
             href={capituloHref}
+            origem="biblioteca"
             onClick={onRead}
             style={workActionSheetItemStyle}
           >
             Ler capítulo
-          </Link>
+          </LinkObraComOrigem>
 
           <button
             type="button"

@@ -1278,18 +1278,21 @@ export type Database = {
           criada_em: string
           dia: string
           obra_id: string
+          origem: string | null
         }
         Insert: {
           chave_visitante: string
           criada_em?: string
           dia?: string
           obra_id: string
+          origem?: string | null
         }
         Update: {
           chave_visitante?: string
           criada_em?: string
           dia?: string
           obra_id?: string
+          origem?: string | null
         }
         Relationships: [
           {
@@ -2355,7 +2358,7 @@ export type Database = {
         Returns: number
       }
       registrar_visualizacao_obra: {
-        Args: { p_chave_visitante: string; p_obra_id: string }
+        Args: { p_chave_visitante: string; p_obra_id: string; p_origem?: string }
         Returns: number
       }
       reivindicar_operacao_exclusao_conta: {

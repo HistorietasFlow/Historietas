@@ -1,5 +1,17 @@
 # Estado atual
 
+### Melhoria nº 1 — Origem das visualizações de obras
+
+O registro de visualizações da página da obra aceita as categorias
+`explorar` e `biblioteca`. A origem é gravada na mesma inserção que
+deduplica por obra, visitante e dia. Uma abertura posterior não reclassifica
+o registro, inclusive se a primeira origem era desconhecida. A migration
+`20261215233000_registrar_origem_visualizacao_obra.sql` deixa o histórico
+com origem nula e mantém o RPC acessível apenas ao servidor. A assinatura
+anterior continua contando acessos sem origem durante a implantação.
+Os links da Biblioteca que abrem o leitor continuam registrando visualizações
+de capítulo. A consulta das origens no Painel do Autor fica para outra etapa.
+
 ### Melhoria nº 13 — Downloads para leitura offline
 
 Piloto integrado à main pela PR #2386, disponível no ambiente local.
