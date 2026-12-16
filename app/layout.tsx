@@ -903,12 +903,10 @@ export default function RootLayout({
                 justify-content: center;
                 overflow: hidden;
                 color: #FFFFFF;
-                background:
-                  radial-gradient(circle at 28% 24%, rgba(255,255,255,0.56), transparent 34%),
-                  linear-gradient(135deg, #050505 0%, #070212 100%);
+                background-color: transparent;
                 background-size: cover;
                 background-position: center;
-                border: 1.5px solid rgba(161,161,170,0.86);
+                border: 1.5px solid #A1A1AA;
                 font-size: 13px;
                 line-height: 1;
                 font-weight: 950;
@@ -1214,7 +1212,7 @@ export default function RootLayout({
               html[data-historietas-tema-visual] nav.historietas-bottom-nav .historietas-bottom-nav-profile-avatar {
                 color: #FFFFFF !important;
                 -webkit-text-fill-color: #FFFFFF !important;
-                border-color: rgba(161,161,170,0.86) !important;
+                border-color: #A1A1AA !important;
               }
 
 
@@ -1298,7 +1296,7 @@ export default function RootLayout({
               }
 
               html[data-historietas-tema-visual="foco"] nav.historietas-bottom-nav .historietas-bottom-nav-profile-avatar {
-                background: #050505 !important;
+                background-color: transparent !important;
                 border-color: #A1A1AA !important;
                 color: #FFFFFF !important;
                 -webkit-text-fill-color: #FFFFFF !important;
@@ -1561,7 +1559,7 @@ export default function RootLayout({
               }
 
               html body nav.historietas-bottom-nav .historietas-bottom-nav-profile-avatar {
-                background: #050505 !important;
+                background-color: transparent !important;
                 border-color: #A1A1AA !important;
                 color: #FFFFFF !important;
                 box-shadow: none !important;
