@@ -717,13 +717,7 @@ export default function RootLayout({
               }
 
               .historietas-bottom-nav {
-                --historietas-bottom-nav-bg: linear-gradient(
-                  to bottom,
-                  transparent,
-                  rgba(0, 0, 0, 0.74) 14px,
-                  rgba(0, 0, 0, 0.86) 44px,
-                  #000000
-                );
+                --historietas-bottom-nav-bg: transparent;
                 position: fixed;
                 left: 0;
                 right: 0;
@@ -761,8 +755,21 @@ export default function RootLayout({
                 display: none;
               }
 
-              .historietas-bottom-nav::before {
-                content: none;
+              nav.historietas-bottom-nav::before {
+                content: "";
+                position: fixed;
+                inset: auto 0 0;
+                height: calc(136px + env(safe-area-inset-bottom, 0px));
+                pointer-events: none;
+                background: linear-gradient(
+                  to bottom,
+                  transparent,
+                  rgba(0, 0, 0, 0.08) 32px,
+                  rgba(0, 0, 0, 0.25) 62px,
+                  rgba(0, 0, 0, 0.48) 89px,
+                  rgba(0, 0, 0, 0.65) 114px,
+                  rgba(0, 0, 0, 0.76)
+                ) !important;
               }
 
               .historietas-bottom-nav-item,
