@@ -14,6 +14,7 @@ type ProfileLibraryPanelProps = {
   isDesktop: boolean;
   items: ItemBibliotecaPerfil[];
   loading: boolean;
+  perfilProprio: boolean;
   onSelect: (aba: AbaBibliotecaPerfil) => void;
   onFormatChange: () => void;
   renderItem: (item: ItemBibliotecaPerfil) => ReactNode;
@@ -26,6 +27,7 @@ export function ProfileLibraryPanel({
   isDesktop,
   items,
   loading,
+  perfilProprio,
   onSelect,
   onFormatChange,
   renderItem,
@@ -50,6 +52,7 @@ export function ProfileLibraryPanel({
       <LibraryTabs
         abaAtiva={abaAtiva}
         isDesktop={isDesktop}
+        perfilProprio={perfilProprio}
         onSelect={onSelect}
       />
 

@@ -70,6 +70,29 @@ for (const [dispositivo, emulacao] of [
   test.describe(dispositivo, () => {
     test.use(emulacao);
 
+    test("abre os Downloads da própria Biblioteca sem rede e remove a cópia lida", async ({ page, context }) => {
+      await entrar(page, "B");
+      await baixar(page);
+      await page.goto("/perfil-autor");
+      await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
+      const downloads = page.getByRole("group", { name: "Biblioteca", exact: true })
+        .getByRole("link", { name: "Downloads", exact: true });
+      await expect(downloads).toHaveAttribute("href", "/downloads");
+      await expect(downloads).toBeInViewport();
+      await context.setOffline(true);
+      if (emulacao.hasTouch) await downloads.tap();
+      else await downloads.press("Enter");
+      await expect(page).toHaveURL(/\/downloads$/);
+      expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+      await lerDoisCapitulos(page);
+      await page.getByRole("button", { name: "Voltar aos downloads" }).click();
+      await page.getByRole("button", { name: "Apagar" }).click();
+      await expect(page.getByText("Nenhuma obra baixada.")).toBeVisible();
+      await page.reload();
+      await expect(page.getByText("O farol do piloto", { exact: true })).toHaveCount(0);
+      await expect(page.getByText("Nenhuma obra baixada.")).toBeVisible();
+    });
+
     test("reabre pelo endereço inicial do PWA sem rede, lê dois capítulos e apaga a cópia", async ({ page, context }) => {
       await entrar(page);
       await page.goto("/");
@@ -101,6 +124,30 @@ for (const [dispositivo, emulacao] of [
     });
   });
 }
+
+test("a Biblioteca de outra pessoa não exibe o atalho de Downloads", async ({ page }) => {
+  const autor = createClient(supabaseUrl, chavePublica, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await autor.auth.signInWithPassword({ email: emailA, password: senhaA });
+  expect(error).toBeNull();
+  const userId = data.user.id;
+  const preferencias = autor.from("preferencias_privacidade");
+  const original = await preferencias.select("visibilidade_biblioteca").eq("user_id", userId).maybeSingle();
+  expect(original.error).toBeNull();
+  const definirVisibilidade = visibilidade_biblioteca => autor.from("preferencias_privacidade")
+    .upsert({ user_id: userId, visibilidade_biblioteca }, { onConflict: "user_id" });
+  expect((await definirVisibilidade("publico")).error).toBeNull();
+  try {
+    await entrar(page, "B");
+    await page.goto(`/perfil-autor?userId=${userId}`);
+    await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
+    const biblioteca = page.getByRole("group", { name: "Biblioteca", exact: true });
+    await expect(biblioteca.getByRole("button", { name: "Tudo", exact: true })).toBeVisible();
+    await expect(biblioteca.getByRole("link", { name: "Downloads", exact: true })).toHaveCount(0);
+  } finally {
+    expect((await definirVisibilidade(original.data?.visibilidade_biblioteca ?? "somente_eu")).error).toBeNull();
+    await autor.auth.signOut({ scope: "local" });
+  }
+});
 
 test("API exige sessão, permissão do autor, obra pública de texto e capítulos publicados", async ({ page, context }) => {
   expect((await context.request.get(`${api}?slug=farol-piloto`)).status()).toBe(401);
