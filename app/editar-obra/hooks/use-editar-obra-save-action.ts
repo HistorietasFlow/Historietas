@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import type { ClimaHistoria } from "../../../lib/climaHistoria";
 import type { useEditarObraEditorial } from "./use-editar-obra-editorial";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import type { AvisoConteudo18 } from "../../../lib/historietasAdultContent";
@@ -27,6 +28,8 @@ type RouterEditarObra = {
 type UseEditarObraSaveActionProps = {
   router: RouterEditarObra;
   editorial: ReturnType<typeof useEditarObraEditorial>;
+  climaHistoria?: ClimaHistoria | null;
+  onClimaSalvo?: (clima: ClimaHistoria | "") => void;
   processando: boolean;
   titulo: string;
   autor: string;
@@ -69,6 +72,8 @@ type UseEditarObraSaveActionProps = {
 export function useEditarObraSaveAction({
   router,
   editorial,
+  climaHistoria,
+  onClimaSalvo,
   processando,
   titulo,
   autor,
@@ -256,6 +261,7 @@ export function useEditarObraSaveAction({
 
       if (!capturaEditorial.vigente()) return;
       const resultadoRemoto = await atualizarObraRemotaEdicaoObra({
+        climaHistoria,
         obraId,
         userId,
         tituloFinal,
@@ -323,6 +329,7 @@ export function useEditarObraSaveAction({
       setArquivoObraArquivo(null);
       setArquivoObraRemovidoManualmente(false);
       escritaConfirmada.current = null;
+      if (climaHistoria !== undefined) onClimaSalvo?.(climaHistoria ?? "");
       setSalvou(true);
 
 

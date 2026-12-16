@@ -87,6 +87,7 @@ function preparar(t, opcoes = {}) {
         filtroTag: params.get("tag") || "",
         tagExcluida: params.get("tagExcluida") || "",
         statusEditorial: params.get("statusEditorial") || "",
+        clima: params.get("clima") || "",
         palavrasMinimas: params.get("palavrasMinimas") ?? "",
         palavrasMaximas: params.get("palavrasMaximas") ?? "",
         notaMinima: params.has("notaMinima") ? Number(params.get("notaMinima")) : null,
@@ -99,7 +100,7 @@ function preparar(t, opcoes = {}) {
   globalThis.__explorarInitialTest = deps;
   const props = { ...refs };
   for (const nome of [
-    "IntervaloPalavras", "ModoConteudo", "CategoriaSelecionada", "Busca", "Ordenacao", "FiltroFormato", "FiltroTag", "TagExcluida", "GeneroExcluido", "StatusEditorial", "NotaMinima", "UsuarioLogado", "ObrasLocais",
+    "IntervaloPalavras", "ModoConteudo", "CategoriaSelecionada", "Busca", "Ordenacao", "FiltroFormato", "FiltroTag", "TagExcluida", "GeneroExcluido", "StatusEditorial", "Clima", "NotaMinima", "UsuarioLogado", "ObrasLocais",
     "ProximoCursorCatalogo",
     "CatalogoTemMais", "ErroCatalogoExplorar", "DadosExplorarCarregados",
   ]) {
@@ -136,7 +137,7 @@ test("corpo do efeito preserva o lifecycle da abertura e dos filtros", () => {
     "",
   );
   assert.equal(createHash("sha256").update(efeito).digest("hex"),
-    "cf90af540be20284633f58b00e2cf1b8bb0e6ddcd3bae9310bfd8f6b6623fd9c");
+    "a7bac53b3b6031341d64d78dfbe815ad094f9df554c09a41e2c081a000ee6ae6");
   assert.match(pagina, /useExplorarInitialLoad\(\{/);
   assert.doesNotMatch(pagina, /async function carregarExplorar\(/);
   for (const nome of ["obrasCacheLocalRef", "usuarioIdExplorarRef", "setDadosExplorarCarregados",

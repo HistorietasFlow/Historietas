@@ -1,3 +1,4 @@
+import { ClimaHistoriaField } from "../../../components/ClimaHistoriaField";
 import { StoryStatusField } from "../../../components/StoryStatusField";
 import type { IntervaloPalavrasTexto } from "../../../lib/catalogo-palavras";
 import { ExplorarWordRangeFilter } from "./explorar-word-range-filter";
@@ -31,6 +32,8 @@ type ExplorarAdvancedFiltersCompositionProps = {
   usuarioId: string;
   statusEditorial: string;
   onSelecionarStatusEditorial: (valor: string) => void;
+  clima: string;
+  onSelecionarClima: (valor: string) => void;
   notaMinima: number | null;
   intervaloPalavras: IntervaloPalavrasTexto;
   onAplicarPalavras: (intervalo: IntervaloPalavrasTexto) => void;
@@ -68,6 +71,8 @@ export default function ExplorarAdvancedFiltersComposition({
   usuarioId,
   statusEditorial,
   onSelecionarStatusEditorial,
+  clima,
+  onSelecionarClima,
   notaMinima,
   intervaloPalavras,
   onAplicarPalavras,
@@ -128,6 +133,8 @@ export default function ExplorarAdvancedFiltersComposition({
         <>
           {modoConteudo === "obras" && <StoryStatusField id="explorar-status-editorial" idioma={language}
             value={statusEditorial} onChange={onSelecionarStatusEditorial} filtro />}
+          {modoConteudo === "obras" && <ClimaHistoriaField id="explorar-clima" idioma={language}
+            value={clima} onChange={onSelecionarClima} filtro />}
           {modoConteudo === "obras" && <ExplorarWordRangeFilter
             intervalo={intervaloPalavras} language={language} onAplicar={onAplicarPalavras} />}
           <ExplorarFormatFilterOptions

@@ -11,6 +11,7 @@ export function possuiFiltrosAtivosExplorar({
   tagExcluida = "",
   generoExcluido = "",
   statusEditorial = "",
+  clima = "",
   notaMinima = null,
   palavrasAtivas = false,
   filtroClassificacao,
@@ -26,6 +27,7 @@ export function possuiFiltrosAtivosExplorar({
   tagExcluida?: string;
   generoExcluido?: string;
   statusEditorial?: string;
+  clima?: string;
   notaMinima?: number | null;
   palavrasAtivas?: boolean;
   filtroClassificacao: string;
@@ -42,6 +44,7 @@ export function possuiFiltrosAtivosExplorar({
       tagExcluida ||
       generoExcluido ||
       statusEditorial ||
+      clima ||
       notaMinima !== null ||
       palavrasAtivas ||
       filtroClassificacao !== "todos" ||

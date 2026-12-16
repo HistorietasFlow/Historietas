@@ -1,3 +1,4 @@
+import { normalizarClimaHistoria, textosClimaHistoria } from "../../../lib/climaHistoria";
 import { filtroStatusEditorial, textosStatusEditorial } from "../../../lib/statusEditorial";
 import { useRef } from "react";
 import { INTERVALO_PALAVRAS_VAZIO, validarIntervaloPalavras, type IntervaloPalavrasTexto } from "../../../lib/catalogo-palavras";
@@ -22,6 +23,8 @@ type ExplorarActiveCatalogFiltersProps = {
   generoExcluido: string;
   statusEditorial?: string;
   onSelecionarStatusEditorial?: (valor: string) => void;
+  clima?: string;
+  onSelecionarClima?: (valor: string) => void;
   notaMinima: number | null;
   intervaloPalavras?: IntervaloPalavrasTexto;
   onAplicarPalavras?: (intervalo: IntervaloPalavrasTexto) => void;
@@ -39,6 +42,7 @@ export function ExplorarActiveCatalogFilters({
   onSelecionarCategoria,
   onSelecionarFormato, onSelecionarTag, onSelecionarTagExcluida, onSelecionarGeneroExcluido,
   onSelecionarNotaMinima, onFocarFiltros, statusEditorial, onSelecionarStatusEditorial,
+  clima, onSelecionarClima,
   intervaloPalavras = INTERVALO_PALAVRAS_VAZIO, onAplicarPalavras,
 }: ExplorarActiveCatalogFiltersProps) {
   const grupoRef = useRef<HTMLDivElement>(null);
@@ -59,6 +63,11 @@ export function ExplorarActiveCatalogFilters({
 
   const editorial = modoConteudo === "obras" ? filtroStatusEditorial(statusEditorial) : "";
   if (editorial && onSelecionarStatusEditorial) filtros.push({ id: "status-editorial", rotulo: textosStatusEditorial(language).label, valor: textosStatusEditorial(language)[editorial], remover: () => onSelecionarStatusEditorial("") });
+  const climaAtivo = modoConteudo === "obras" ? normalizarClimaHistoria(clima) : "";
+  if (climaAtivo && onSelecionarClima) {
+    const textos = textosClimaHistoria(language);
+    filtros.push({ id: "clima", rotulo: textos.filtro, valor: textos[climaAtivo], remover: () => onSelecionarClima("") });
+  }
   const intervalo = validarIntervaloPalavras(intervaloPalavras);
   if (modoConteudo === "obras" && intervalo.valido && onAplicarPalavras &&
       (intervalo.palavrasMinimas !== null || intervalo.palavrasMaximas !== null)) {

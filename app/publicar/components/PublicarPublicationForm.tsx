@@ -12,6 +12,7 @@ import {
   formPanelStyle,
 } from "../lib/publicar-form-upload-styles";
 import { PublicarBasicFields } from "./PublicarBasicFields";
+import { ClimaHistoriaField } from "../../../components/ClimaHistoriaField";
 import { StoryStatusField } from "../../../components/StoryStatusField";
 import { PublicarContentFileUpload } from "./PublicarContentFileUpload";
 import { PublicarCoverUpload } from "./PublicarCoverUpload";
@@ -24,6 +25,8 @@ import { PublicarTagClassificationFields } from "./PublicarTagClassificationFiel
 type PublicarPublicationFormProps = {
   statusEditorial: string;
   onStatusEditorialChange: (value: string) => void;
+  climaHistoria: string;
+  onClimaHistoriaChange: (value: string) => void;
   arquivoCapituloErro: string;
   arquivoCapituloMinutos: number;
   arquivoCapituloNome: string;
@@ -91,6 +94,8 @@ type PublicarPublicationFormProps = {
 export function PublicarPublicationForm({
   statusEditorial,
   onStatusEditorialChange,
+  climaHistoria,
+  onClimaHistoriaChange,
   arquivoCapituloErro,
   arquivoCapituloMinutos,
   arquivoCapituloNome,
@@ -203,6 +208,8 @@ export function PublicarPublicationForm({
 
       <StoryStatusField id="publicar-status-editorial" idioma={idioma} value={statusEditorial}
         onChange={onStatusEditorialChange} disabled={processando} />
+      <ClimaHistoriaField id="publicar-clima-historia" idioma={idioma} value={climaHistoria}
+        onChange={onClimaHistoriaChange} disabled={processando} />
 
       <PublicarTagClassificationFields
         avisosConteudo18={avisosConteudo18}

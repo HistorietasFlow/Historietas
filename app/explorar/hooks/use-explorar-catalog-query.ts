@@ -28,6 +28,7 @@ type OpcoesConsultaCatalogoExplorar = {
   tagExcluida?: string;
   generoExcluido?: string;
   statusEditorial?: string;
+  clima?: string;
   notaMinima?: number | null;
   palavrasMinimas?: string;
   palavrasMaximas?: string;
@@ -65,6 +66,7 @@ export function useExplorarCatalogQuery({
   tagExcluida = "",
   generoExcluido = "",
   statusEditorial = "",
+  clima = "",
   notaMinima = null,
   palavrasMinimas = "",
   palavrasMaximas = "",
@@ -123,7 +125,7 @@ export function useExplorarCatalogQuery({
   const intervaloInvalido = palavrasAtivas && !intervalo.valido;
   const minimo = palavrasAtivas && intervalo.valido ? intervalo.palavrasMinimas : null;
   const maximo = palavrasAtivas && intervalo.valido ? intervalo.palavrasMaximas : null;
-  const exigeConfirmacao = palavrasAtivas || notaMinima !== null || (modoConteudo === "obras" && Boolean(tagExcluida || generoExcluido || statusEditorial));
+  const exigeConfirmacao = palavrasAtivas || notaMinima !== null || (modoConteudo === "obras" && Boolean(tagExcluida || generoExcluido || statusEditorial || clima));
 
   const buscaCatalogo = busca.trim();
   const filtroColecaoCatalogo = useMemo<FiltroColecaoCatalogoExplorar | null>(
@@ -156,6 +158,7 @@ export function useExplorarCatalogQuery({
     ...(modoConteudo === "obras" && tagExcluida ? { tagExcluida } : {}),
     ...(modoConteudo === "obras" && generoExcluido ? { generoExcluido } : {}),
     ...(modoConteudo === "obras" && statusEditorial ? { statusEditorial } : {}),
+    ...(modoConteudo === "obras" && clima ? { clima } : {}),
     ...(notaMinima !== null ? { notaMinima } : {}),
     ...(palavrasAtivas ? { palavrasMinimas: minimo, palavrasMaximas: maximo } : {}),
     classificacao:
@@ -177,6 +180,7 @@ export function useExplorarCatalogQuery({
     tagExcluida,
     generoExcluido,
     statusEditorial,
+    clima,
     modoConteudo,
     notaMinima,
     ordenacao,
@@ -191,7 +195,7 @@ export function useExplorarCatalogQuery({
       categoriaSelecionada ||
       filtroFormato !== "todos" ||
       filtroTag ||
-      (modoConteudo === "obras" && (tagExcluida || generoExcluido || statusEditorial)) ||
+      (modoConteudo === "obras" && (tagExcluida || generoExcluido || statusEditorial || clima)) ||
       notaMinima !== null ||
       filtroClassificacao !== "todos" ||
       filtroCapitulos !== "todos" ||
@@ -436,6 +440,7 @@ export function useExplorarCatalogQuery({
   return { consultaCatalogoPersonalizada, carregarMaisObrasCatalogo,
     palavrasVerificadas: !palavrasAtivas || (!intervaloInvalido && filtrosConfirmados),
     statusEditorialVerificado: !statusEditorial || modoConteudo !== "obras" || filtrosConfirmados,
+    climaVerificado: !clima || modoConteudo !== "obras" || filtrosConfirmados,
     notaMinimaVerificada: notaMinima === null || filtrosConfirmados,
     generoExcluidoVerificado: !generoExcluido || modoConteudo !== "obras" || filtrosConfirmados,
     tagExcluidaVerificada: !tagExcluida || modoConteudo !== "obras" || filtrosConfirmados };

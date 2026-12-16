@@ -335,9 +335,8 @@ export async function carregarObrasPublicadasSupabase(
       obraIdsCatalogo = selecao.obraIds;
       paginaCatalogo = selecao.paginas.length === 1 ? selecao.paginas[0] : null;
     } catch (error) {
-      if (consultasCatalogo.some(consulta => consulta.palavrasMinimas != null || consulta.palavrasMaximas != null)) {
-        // Cache is preserved but cannot certify a measured range. Never retry
-        // this failed bounded request with an unbounded table sample.
+      if (consultasCatalogo.some(consulta => consulta.clima || consulta.palavrasMinimas != null || consulta.palavrasMaximas != null)) {
+        // A amostra local não pode confirmar clima nem intervalo de palavras.
         return { obras: obrasLocais, pagina: null, falhaTemporaria: true };
       }
       if (filtroColecao) {

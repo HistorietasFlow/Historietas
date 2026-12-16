@@ -1307,6 +1307,7 @@ export type Database = {
       obras: {
         Row: {
           status_editorial: "em_andamento" | "concluida" | "pausada" | null
+          clima_historia: string | null
           status_editorial_versao: string | null
           arquivo_categoria: string
           arquivo_nome: string
@@ -1336,6 +1337,7 @@ export type Database = {
         }
         Insert: {
           status_editorial?: "em_andamento" | "concluida" | "pausada" | null
+          clima_historia?: string | null
           arquivo_categoria?: string
           arquivo_nome?: string
           arquivo_tamanho?: number
@@ -1363,6 +1365,7 @@ export type Database = {
         }
         Update: {
           status_editorial?: "em_andamento" | "concluida" | "pausada" | null
+          clima_historia?: string | null
           arquivo_categoria?: string
           arquivo_nome?: string
           arquivo_tamanho?: number
@@ -2252,6 +2255,7 @@ export type Database = {
         Args: {
           p_palavras_minimas?: number | null
           p_palavras_maximas?: number | null
+          p_clima_historia?: string | null
           p_status_editorial?: string
           p_nota_minima?: number | null
           p_genero_excluido?: string

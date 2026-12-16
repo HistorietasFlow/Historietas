@@ -1,6 +1,7 @@
 import type { FormEvent, MutableRefObject } from "react";
 import { supabase } from "../../../lib/supabase/client";
 import { registrarProximoCapitulo } from "../../../lib/publicacao-proximo-capitulo";
+import { normalizarClimaHistoria } from "../../../lib/climaHistoria";
 import { filtroStatusEditorial } from "../../../lib/statusEditorial";
 import {
   ACESSO_CONTEUDO_18_TEMPORARIAMENTE_BLOQUEADO,
@@ -36,6 +37,7 @@ import { calcularProgressoLeitura } from "./publicar-work-utils";
 
 export type SalvarObraPublicarParams = {
   statusEditorial?: string;
+  climaHistoria?: string;
   arquivoCapituloTexto: string;
   arquivoCapituloTitulo: string;
   arquivoObra: ArquivoObraLocal | null;
@@ -71,6 +73,7 @@ function escritaFoiRejeitadaPublicar(erro: { code?: string }) {
 export async function salvarObraPublicar(
   {
     statusEditorial,
+    climaHistoria,
     arquivoCapituloTexto,
     arquivoCapituloTitulo,
     arquivoObra,
@@ -220,6 +223,7 @@ export async function salvarObraPublicar(
         arquivoObraEnviado?.caminho || "";
       const link = `/obra/${slug}`;
 
+      const clima = normalizarClimaHistoria(climaHistoria);
       escritaIncerta = true;
       const { data: obraPreparada, error: erroObra } = await supabase.from("obras").insert({
         id: obraId,
@@ -229,6 +233,7 @@ export async function salvarObraPublicar(
         genero: generoFinal,
         formato: formatoFinal,
         status_editorial: filtroStatusEditorial(statusEditorial) || null,
+        ...(clima ? { clima_historia: clima } : {}),
         classificacao_indicativa: classificacaoFinal,
         avisos_conteudo: avisosConteudo18Normalizados,
         sinopse: sinopse.trim(),
