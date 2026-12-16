@@ -1288,6 +1288,7 @@ function PerfilAutorPageContent() {
             key={`${versaoIdentidade}:${usuarioIdLogado}:${perfilAutorId}`}
             abaAtiva={abaBibliotecaPerfil}
             isDesktop={isDesktop}
+            perfilProprio={podeEditarPerfil}
             onSelect={setAbaBibliotecaPerfil}
             onFormatChange={() => setBibliotecaMenuAbertoChave("")}
             loading={diarioPerfilCarregando}
