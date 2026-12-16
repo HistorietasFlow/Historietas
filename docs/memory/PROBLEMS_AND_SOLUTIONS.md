@@ -1,5 +1,19 @@
 # Problemas conhecidos e soluções
 
+## QA da Biblioteca — aguardar a consulta da aba do perfil
+
+Na CI da #2395, o teste de formatos da Biblioteca perdeu o foco entre
+`Todos` e `Conto` e o Axe relatou que o grupo de formatos não foi
+encontrado. O clique na aba Biblioteca agenda uma nova carga das coleções.
+Enquanto essa carga começa, os controles podem ainda exibir a coleção
+anterior, que é retirada durante o carregamento.
+
+O teste acompanha a nova requisição de `seguindo_obras` do perfil fictício
+desde o clique, confere a resposta e aguarda a aba e as obras esperadas.
+Depois valida Tab, Enter e o Axe com `Conto` ativo. Ao trocar entre
+`Tudo` e `Quero ler`, também confirma as opções de cada aba, pois
+`Conto` pode continuar ativo nas duas.
+
 ## QA login mobile — alerta global não identifica erro do formulário (17/11/2026)
 
 A CI verde da main [#44132670035](https://github.com/HistorietasFlow/Historietas/actions/runs/44132670035), commit `a93e4ef`, teve um flaky em `author-draft-chapters.spec.mjs:57` mobile: `waitForURL` após clicar ENTRAR excedeu 30 s; primeira tentativa 30.735 ms, retry aprovado em 5.770 ms. O artefato sanitizado registra documento complete em login, zero eventos dos endpoints categorizados, error count 1 e loading/continue 0. Esses dados não comprovam a causa.

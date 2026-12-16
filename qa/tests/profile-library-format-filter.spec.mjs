@@ -72,7 +72,23 @@ for (const [dispositivo, viewport] of [["desktop", {width: 1440, height: 900}], 
         await criarBiblioteca(admin, id);
         await loginAsVisitor(page);
         await page.goto(`/perfil-autor?userId=${id}`, {waitUntil: "domcontentloaded"});
-        await page.getByRole("button", {name: "Biblioteca", exact: true}).click();
+        const biblioteca = page.getByRole("button", {name: "Biblioteca", exact: true});
+        await expect(biblioteca).toBeVisible();
+        // A troca de aba recarrega a coleção. Espere a nova consulta antes de usar os filtros.
+        const colecao = new URL("/rest/v1/seguindo_obras", api);
+        const [consulta] = await Promise.all([
+          page.waitForRequest((request) => {
+            const url = new URL(request.url());
+            return url.origin === colecao.origin
+              && url.pathname === colecao.pathname
+              && request.method() === "GET"
+              && url.searchParams.get("user_id") === `eq.${id}`
+              && url.searchParams.has("limit");
+          }),
+          biblioteca.click(),
+        ]);
+        expect((await consulta.response())?.ok()).toBe(true);
+        await expect(biblioteca).toHaveAttribute("aria-pressed", "true");
         const formatos = page.getByRole("group", {name: "Formatos da Biblioteca"});
         const abaTudo = page.getByRole("button", {name: "Tudo", exact: true});
         const abaQueroLer = page.getByRole("button", {name: "Quero ler", exact: true});
@@ -82,15 +98,16 @@ for (const [dispositivo, viewport] of [["desktop", {width: 1440, height: 900}], 
         const microficcao = formatos.getByRole("button", {name: "Microficção", exact: true});
         const card = (indice) => page.getByRole("link", {name: `Abrir ${livros[indice].titulo}`, exact: true});
 
+        await expect(abaTudo).toHaveAttribute("aria-pressed", "true");
         await expect(todos).toHaveAttribute("aria-pressed", "true");
+        await expect(card(4)).toBeVisible();
         await abaQueroLer.click();
         await expect(abaQueroLer).toHaveAttribute("aria-pressed", "true");
         await expect(formatos.getByRole("button")).toHaveText(["Todos", "Conto", "Microficção"]);
         for (const indice of [0, 1, 2, 3]) await expect(card(indice)).toBeVisible();
         for (const indice of [4, 5, 6]) await expect(card(indice)).toHaveCount(0);
 
-        await todos.focus();
-        await page.keyboard.press("Tab");
+        await todos.press("Tab");
         await expect(conto).toBeFocused();
         await page.keyboard.press("Enter");
         await expect(conto).toHaveAttribute("aria-pressed", "true");
@@ -99,13 +116,18 @@ for (const [dispositivo, viewport] of [["desktop", {width: 1440, height: 900}], 
         await expect(card(1)).toBeVisible();
         await expect(card(2)).toHaveCount(0);
         await expect(card(3)).toHaveCount(0);
-        await abaTudo.click();
-        await expect(conto).toHaveAttribute("aria-pressed", "true");
-        await abaQueroLer.click();
-        await expect(conto).toHaveAttribute("aria-pressed", "true");
-
         const axe = await new AxeBuilder({page}).include('[aria-label="Formatos da Biblioteca"]').analyze();
         expect(axe.violations.filter(({impact}) => ["serious", "critical"].includes(impact))).toEqual([]);
+
+        await abaTudo.click();
+        await expect(abaTudo).toHaveAttribute("aria-pressed", "true");
+        await expect(conto).toHaveAttribute("aria-pressed", "true");
+        await expect(formatos.getByRole("button", {name: "HQ", exact: true})).toBeVisible();
+        await abaQueroLer.click();
+        await expect(abaQueroLer).toHaveAttribute("aria-pressed", "true");
+        await expect(conto).toHaveAttribute("aria-pressed", "true");
+        await expect(formatos.getByRole("button")).toHaveText(["Todos", "Conto", "Microficção"]);
+
         await todos.press("Space");
         await expect(todos).toHaveAttribute("aria-pressed", "true");
         await expect(abaQueroLer).toHaveAttribute("aria-pressed", "true");
