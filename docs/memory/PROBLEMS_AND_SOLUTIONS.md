@@ -1,5 +1,20 @@
 # Problemas conhecidos e soluções
 
+## Biblioteca — preservar o foco quando chegam as métricas
+
+A CI da #2395 registrou perda de foco nos formatos da Biblioteca e falha
+do Axe ao localizar o grupo. Aguardar a consulta inicial da Biblioteca não
+resolveu a falha. Ao atrasar a resposta de `obter_metricas_conteudos` até
+`Conto` estar selecionado, o teste reproduziu a perda de foco. A resposta
+recriava o objeto do perfil, acionava uma nova carga do Diário e desmontava
+os controles da Biblioteca.
+
+A sincronização usa o identificador do perfil e as obras que a Biblioteca
+consulta, preservando as dependências de privacidade e das coleções.
+O cenário de regressão libera a resposta real de métricas após selecionar
+`Conto` por teclado, verifica a atualização da curtida no cartão e
+confere se o foco permanece no filtro antes de rodar o Axe.
+
 ## QA login mobile — alerta global não identifica erro do formulário (17/11/2026)
 
 A CI verde da main [#44132670035](https://github.com/HistorietasFlow/Historietas/actions/runs/44132670035), commit `a93e4ef`, teve um flaky em `author-draft-chapters.spec.mjs:57` mobile: `waitForURL` após clicar ENTRAR excedeu 30 s; primeira tentativa 30.735 ms, retry aprovado em 5.770 ms. O artefato sanitizado registra documento complete em login, zero eventos dos endpoints categorizados, error count 1 e loading/continue 0. Esses dados não comprovam a causa.

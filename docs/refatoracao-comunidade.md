@@ -3514,3 +3514,11 @@ da conta neste navegador. Uma abertura sem critérios na URL aplica as
 exclusões antes da consulta inicial e atualiza o endereço. Links com
 filtros mantêm os critérios do link. Remover um filtro durante a visita
 mantém a remoção e preserva a preferência para uma próxima abertura.
+
+## Admin Comunidade — grupo de denúncias por conteúdo
+
+Denúncias de conteúdo são agrupadas pelo tipo e pelo ID do alvo após
+aplicar a busca e os filtros. A primeira denúncia na ordenação atual
+determina a posição do grupo. Ao abrir um grupo, as denúncias mantêm a
+mesma ordem, com motivo, data, status e ações de cada registro. Mudar
+o status de uma denúncia atualiza somente o registro selecionado.

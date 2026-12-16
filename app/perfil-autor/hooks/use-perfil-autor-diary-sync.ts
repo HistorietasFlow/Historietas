@@ -47,18 +47,22 @@ export function usePerfilAutorDiarySync({
   atividadesPerfilVisivel: boolean;
   setDiarioPerfil: Dispatch<SetStateAction<DiarioPerfilEstado>>;
 }) {
+  // Os totais de interação recriam o perfil mesmo quando o Diário continua igual.
+  const autorId = perfilParaMostrar?.autorId;
+  const obrasDoPerfil = obras.length === 0 && perfilParaMostrar?.obras.length
+    ? perfilParaMostrar.obras
+    : obras;
+
   useEffect(() => {
-    const perfilAtual = perfilParaMostrar;
     let cancelado = false;
 
     async function carregarDiarioPerfil() {
-      if (!perfilAtual) {
+      if (autorId === undefined) {
         setDiarioPerfil(diarioPerfilVazio);
         return;
       }
 
-      const perfilDiario = perfilAtual;
-      const userIdPerfil = perfilDiario.autorId.trim();
+      const userIdPerfil = autorId.trim();
       const userIdFonteDiario = userIdPerfil;
 
       const estaVendoProprioPerfil =
@@ -74,7 +78,7 @@ export function usePerfilAutorDiarySync({
 
       const diarioLocal = incluirItensPrivados
         ? montarDiarioPerfilLocal(
-            perfilDiario,
+            { obras: obrasDoPerfil },
             obrasFavoritas,
             obrasConcluidas,
             obrasSeguidasBiblioteca,
@@ -128,8 +132,9 @@ export function usePerfilAutorDiarySync({
       window.clearTimeout(carregarDiarioTimer);
     };
   }, [
-    perfilParaMostrar,
+    autorId,
     obras,
+    obrasDoPerfil,
     obrasFavoritas,
     obrasConcluidas,
     obrasSeguidasBiblioteca,

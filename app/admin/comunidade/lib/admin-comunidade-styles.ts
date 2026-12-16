@@ -448,6 +448,22 @@ export const listStyle: CSSProperties = {
   minWidth: 0,
 };
 
+export const reportGroupSummaryStyle: CSSProperties = {
+  minHeight: 44,
+  padding: "12px 0",
+  borderBottom: "1px solid rgba(255,255,255,0.62)",
+  cursor: "pointer",
+};
+
+export const reportGroupExcerptStyle: CSSProperties = {
+  display: "block",
+  paddingTop: 4,
+  color: "var(--historietas-text-muted, #A1A1AA)",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+};
+
 export const reportCardStyle: CSSProperties = {
   display: "grid",
   gap: "12px",

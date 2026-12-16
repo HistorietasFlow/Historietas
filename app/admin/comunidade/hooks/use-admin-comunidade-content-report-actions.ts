@@ -11,6 +11,7 @@ import { criarMensagemErro } from "../lib/admin-comunidade-error-utils";
 import { rotuloSucessoRemocaoAlvo } from "../lib/admin-comunidade-report-label-utils";
 import type { DenunciaComContexto } from "../lib/admin-comunidade-report-context-utils";
 import { STATUS_DENUNCIAS, STATUS_LABEL, type StatusDenuncia } from "../lib/admin-comunidade-status-utils";
+import { chaveAlvoDenuncia } from "../lib/admin-comunidade-target-id-utils";
 import { localeAdminComunidade, textoConfirmacaoRemocaoAdminComunidade } from "../lib/admin-comunidade-text-utils";
 
 type UseAdminComunidadeContentReportActionsParams = {
@@ -29,7 +30,6 @@ type UseAdminComunidadeContentReportActionsParams = {
   setMenuDenunciaAbertoId: Dispatch<SetStateAction<string>>;
 };
 type ResultadoLocal = {estados?: EstadoDenuncia[]; removida?: string; conteudoRemovido?: boolean; observacao?: string};
-const chaveAlvo = (d: EstadoDenuncia) => `${d.alvoTipo}:${d.alvoId}`;
 
 export function useAdminComunidadeContentReportActions({
   language, usuarioId, ehAdmin, acaoEmAndamento, controleModeracao, denuncias, observacoes,
@@ -54,7 +54,7 @@ export function useAdminComunidadeContentReportActions({
     const observacaoOriginal = observacoes[denunciaId];
     try {
       if (!esperada) throw new Error("A denúncia não está mais disponível. Reabra o painel.");
-      if (acao.contexto.incertos.has(denunciaId) || acao.contexto.incertos.has(chaveAlvo(esperada))) {
+      if (acao.contexto.incertos.has(denunciaId) || acao.contexto.incertos.has(chaveAlvoDenuncia(esperada))) {
         throw new Error("O resultado anterior não foi confirmado. Confira a denúncia antes de iniciar outra ação.");
       }
       if (confirmar && !confirmar(esperada)) return;
@@ -83,7 +83,7 @@ export function useAdminComunidadeContentReportActions({
       setSucesso(sucesso);
     } catch (error) {
       if (!vigente()) return;
-      if (error instanceof ErroEscritaModeracao && error.estado === "incerto" && esperada) acao.contexto.incertos.add(chaveAlvo(esperada));
+      if (error instanceof ErroEscritaModeracao && error.estado === "incerto" && esperada) acao.contexto.incertos.add(chaveAlvoDenuncia(esperada));
       setSucesso("");
       setErro(criarMensagemErro(prefixoErro, error));
     } finally {
@@ -107,7 +107,7 @@ export function useAdminComunidadeContentReportActions({
       async (esperada, vigente, carregadas) => {
         const {denuncias: estados} = await removerConteudoDenunciadoModeracao({
           alvoTipo: esperada.alvoTipo, alvoId: esperada.alvoId, observacaoFinal, usuarioId, esperada, vigente,
-          denunciasIds: carregadas.filter(d => chaveAlvo(d) === chaveAlvo(esperada)).map(d => d.id),
+          denunciasIds: carregadas.filter(d => chaveAlvoDenuncia(d) === chaveAlvoDenuncia(esperada)).map(d => d.id),
         });
         return {estados, conteudoRemovido: true, observacao: observacaoFinal.slice(0, 800)};
       }, `${rotuloSucessoRemocaoAlvo(denuncia.alvoTipo)} e denúncia marcada como resolvida.`,
