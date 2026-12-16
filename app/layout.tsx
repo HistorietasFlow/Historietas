@@ -717,6 +717,13 @@ export default function RootLayout({
               }
 
               .historietas-bottom-nav {
+                --historietas-bottom-nav-bg: linear-gradient(
+                  to bottom,
+                  transparent,
+                  rgba(0, 0, 0, 0.74) 14px,
+                  rgba(0, 0, 0, 0.86) 44px,
+                  #000000
+                );
                 position: fixed;
                 left: 0;
                 right: 0;
@@ -733,8 +740,7 @@ export default function RootLayout({
                 padding: 3px 0 max(3px, env(safe-area-inset-bottom));
                 border: 0;
                 border-radius: 0;
-                background:
-                  linear-gradient(180deg, rgba(11, 3, 24, 0.96) 0%, var(--historietas-bottom-nav-bg, rgba(7, 2, 18, 0.98)) 100%);
+                background: var(--historietas-bottom-nav-bg);
                 box-shadow: none;
                 overflow-x: auto;
                 overflow-y: hidden;
@@ -1235,7 +1241,7 @@ export default function RootLayout({
               html[data-historietas-tema-visual="foco"] nav.historietas-bottom-nav,
               html[data-historietas-tema-visual="foco"] [data-bottom-nav="true"],
               html[data-historietas-tema-visual="foco"] [data-mobile-nav="true"] {
-                background: #000000 !important;
+                background: var(--historietas-bottom-nav-bg, #000000) !important;
                 border: 0 !important;
                 color: #A1A1AA !important;
                 box-shadow: none !important;
@@ -1473,7 +1479,7 @@ export default function RootLayout({
 
               /* ESTADO ESTÁVEL DA BOTTOM NAV — antigo Modo Foco, agora permanente. */
               html body nav.historietas-bottom-nav {
-                background: #000000 !important;
+                background: var(--historietas-bottom-nav-bg) !important;
                 border: 0 !important;
                 box-shadow: none !important;
                 -webkit-tap-highlight-color: transparent !important;
