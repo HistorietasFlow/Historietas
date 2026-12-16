@@ -25,7 +25,7 @@ test("secao Capitulos preserva estrutura, estilos, links e metadados", () => {
     "chapterCountBadgeStyle",
     "{textoDisponibilidade}",
     "isDesktop ? desktopChaptersListStyle : chaptersListStyle",
-    "capitulos.map((capitulo) => (",
+    "capitulos.map((capitulo) => {",
     "key={capitulo.id || capitulo.numero}",
     "href={capitulo.href}",
     "aria-label={`Abrir ${capitulo.titulo}`}",

@@ -67,6 +67,8 @@ import ObraCommunitySection from "./components/obra-community-section";
 import ObraStatsGrid from "./components/obra-stats-grid";
 import ObraSynopsisSection from "./components/obra-synopsis-section";
 import ObraChaptersSection from "./components/obra-chapters-section";
+import ObraChapterCommentsPanel from "./components/obra-chapter-comments-panel";
+import { useObraChapterCommentCounts } from "./hooks/use-obra-chapter-comment-counts";
 import ArquivoObraPublico from "./components/arquivo-obra-publico";
 import ObraRatingSummary from "./components/obra-rating-summary";
 import { textosStatusEditorial } from "../../../lib/statusEditorial";
@@ -122,6 +124,7 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
   const [denunciaAlvo, setDenunciaAlvo] =
     useState<AlvoDenunciaObraDinamica | null>(null);
   const [sinopseAberta, setSinopseAberta] = useState(false);
+  const [capituloComentariosId, setCapituloComentariosId] = useState("");
   const [comentariosObra, setComentariosObra] = useState<ComentarioObraPublico[]>([]);
   const [totalComentariosObra, setTotalComentariosObra] = useState(0);
   const [comentariosCarregando, setComentariosCarregando] = useState(false);
@@ -194,6 +197,7 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
 
   const limparEstadoContaAnterior = useCallback(() => {
     fecharInteracoesAnterioresRef.current();
+    setCapituloComentariosId("");
     setObrasLocais([]);
     setCarregandoObras(true);
     setObraSeguida(false);
@@ -212,7 +216,7 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
     resetarRespostasVisiveis();
     setMensagemAcao("");
     invalidarAvaliacaoObraRef.current();
-  }, [resetarRespostasVisiveis]);
+  }, [resetarRespostasVisiveis, setCapituloComentariosId]);
 
   useEffect(() => {
     if (!mensagemAcao) {
@@ -264,7 +268,7 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
   );
   const publica = useObraPublicSnapshot({ inicial: snapshotInicial, autenticacaoCarregada,
     usuarioIdLogado, identidadeRef: identidadeAutenticadaObraRef, versaoIdentidade,
-    onIndisponivel: () => { fecharComentariosObra(); fecharAcoesObra(); resetarPainelClassificacaoObra(); } });
+    onIndisponivel: () => { fecharComentariosObra(); fecharAcoesObra(); resetarPainelClassificacaoObra(); setCapituloComentariosId(""); } });
   const obra = snapshotInicial ? publica.obra : obraLegada;
   const obraLeitura = snapshotInicial ? publica.leitura : obra;
   // Estado privado não é inicializado com a identidade anônima do SSR.
@@ -319,6 +323,14 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
     () => obterCapitulosObraPublica(obraLeitura),
     [obraLeitura]
   );
+
+  const comentariosCapitulosDisponiveis = statusAcesso18 === "permitido" &&
+    autenticacaoCarregada && Boolean(obraInteracoes);
+  const { contagens: contagensCapitulos, atualizarContagens: atualizarContagensCapitulos } =
+    useObraChapterCommentCounts(obra?.id || "", capitulosDaObra, versaoIdentidade, comentariosCapitulosDisponiveis);
+  const capituloComentarios = comentariosCapitulosDisponiveis && !comentariosAbertos
+    ? capitulosDaObra.find(capitulo => capitulo.disponivel && capitulo.id === capituloComentariosId)
+    : undefined;
 
   const {
     icone: indicadorConteudoIcone,
@@ -946,6 +958,10 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
             <ObraChaptersSection
               isDesktop={isDesktop}
               capitulos={capitulosDaObra}
+              language={language}
+              contagens={contagensCapitulos}
+              comentariosDisponiveis={comentariosCapitulosDisponiveis}
+              onAbrirComentarios={setCapituloComentariosId}
               textoDisponibilidade={obterTextoDisponibilidadeCapitulosObra(
                 capitulosDaObra.length,
                 obraDisponivel,
@@ -971,6 +987,17 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
       </main>
 
       {painelComentariosObra}
+      {capituloComentarios && obra ? (
+        <ObraChapterCommentsPanel
+          key={`${obra.id}:${capituloComentarios.id}:${versaoIdentidade}`}
+          obra={obra} capitulo={capituloComentarios}
+          usuarioId={usuarioIdLogado} versaoIdentidade={versaoIdentidade}
+          identidadeRef={identidadeAutenticadaObraRef} perfilUsuario={perfilUsuarioLogado}
+          language={language} isDesktop={isDesktop}
+          onFechar={() => setCapituloComentariosId("")}
+          onQuantidadeAlterada={atualizarContagensCapitulos}
+        />
+      ) : null}
       {painelClassificacao}
 
       <DenunciaModal

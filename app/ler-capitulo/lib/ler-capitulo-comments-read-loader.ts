@@ -210,12 +210,14 @@ export async function carregarComentariosCapituloSupabase(
   {
     aplicarCurtidasComentariosCapitulosLocais,
     TABELA_COMENTARIOS_CAPITULOS_CURTIDAS,
+    propagarFalha = false,
   }: {
     aplicarCurtidasComentariosCapitulosLocais: (
       comentarios: ComentarioCapituloPublico[],
       userId: string,
     ) => ComentarioCapituloPublico[];
     TABELA_COMENTARIOS_CAPITULOS_CURTIDAS: "comentarios_capitulos_curtidas";
+    propagarFalha?: boolean;
   },
 ): Promise<ComentarioCapituloPublico[]> {
   const capituloIdLimpo = capituloId.trim();
@@ -279,7 +281,7 @@ export async function carregarComentariosCapituloSupabase(
     }
 
     if (error || !Array.isArray(data)) {
-      return [];
+      throw error || new Error("Resposta de comentários inválida.");
     }
 
     const registros = data.filter((registro) =>
@@ -384,7 +386,8 @@ export async function carregarComentariosCapituloSupabase(
       comentariosMapeados,
       usuarioLogadoId
     );
-  } catch {
+  } catch (error) {
+    if (propagarFalha) throw error;
     return [];
   }
 }

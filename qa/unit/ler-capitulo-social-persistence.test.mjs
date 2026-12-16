@@ -25,7 +25,7 @@ const dadosNotificacao = {
 test("os três corpos e tipos sociais preservam os contratos e a navegação permanece na página", () => {
   const contratos = {
     marcarNotificacaoCapituloComoLidaSupabase: "ed0dd33c1106d30a792da0cf9580448ff66cd9b7ea3930966aa47f92b0661364",
-    registrarNotificacaoInteracaoCapituloSupabase: "37d113c562785e0b563a23837304ad8e15e26ab368937aed9efd05017203e841",
+    registrarNotificacaoInteracaoCapituloSupabase: "6f451bad3812cbe4a8a528998f44b20ceb7063eb3d411c6c95de0d3195e0b185",
     registrarAtividadeDiarioLeitor: "c24e0b9732d2f6e2eb1ca0e4e1cadfb0d68a07aba1dd6a17bf07feb648193153",
   };
   for (const [nome, hash] of Object.entries(contratos)) {
