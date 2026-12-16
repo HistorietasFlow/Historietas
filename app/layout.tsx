@@ -863,6 +863,7 @@ export default function RootLayout({
 
 
               .historietas-bottom-nav-publish-icon {
+                --historietas-bottom-nav-publish-bg: transparent;
                 width: 36px !important;
                 height: 36px !important;
                 border-radius: 999px !important;
@@ -873,7 +874,7 @@ export default function RootLayout({
 
               .historietas-bottom-nav-item[href="/publicar"][aria-current="page"] .historietas-bottom-nav-publish-icon,
               .historietas-bottom-nav-item[href="/publicar"].historietas-bottom-nav-item-active .historietas-bottom-nav-publish-icon {
-                background: linear-gradient(135deg, #050505 0%, #050505 100%) !important;
+                background: var(--historietas-bottom-nav-publish-bg) !important;
                 border-color: rgba(255,255,255,0.5) !important;
               }
 
@@ -1122,7 +1123,7 @@ export default function RootLayout({
               html[data-historietas-tema-visual] nav.historietas-bottom-nav a[href="/publicar"] .historietas-bottom-nav-publish-icon,
               html[data-historietas-tema-visual] [data-bottom-nav] a[href="/publicar"] .historietas-bottom-nav-publish-icon,
               html[data-historietas-tema-visual] [data-mobile-nav] a[href="/publicar"] .historietas-bottom-nav-publish-icon {
-                background: #17131D !important;
+                background: var(--historietas-bottom-nav-publish-bg) !important;
                 border: 0 !important;
                 box-shadow: none !important;
                 filter: none !important;
@@ -1289,7 +1290,7 @@ export default function RootLayout({
               html[data-historietas-tema-visual="foco"] nav.historietas-bottom-nav .historietas-bottom-nav-item[href="/publicar"]:focus .historietas-bottom-nav-publish-icon,
               html[data-historietas-tema-visual="foco"] nav.historietas-bottom-nav .historietas-bottom-nav-item[href="/publicar"][aria-current="page"] .historietas-bottom-nav-publish-icon,
               html[data-historietas-tema-visual="foco"] nav.historietas-bottom-nav .historietas-bottom-nav-item[href="/publicar"].historietas-bottom-nav-item-active .historietas-bottom-nav-publish-icon {
-                background: #000000 !important;
+                background: var(--historietas-bottom-nav-publish-bg) !important;
                 border: 1px solid #FFFFFF !important;
                 color: #FFFFFF !important;
                 -webkit-text-fill-color: #FFFFFF !important;
@@ -1389,7 +1390,7 @@ export default function RootLayout({
               html[data-historietas-tema-visual="foco"] body nav.historietas-bottom-nav .historietas-bottom-nav-item[href="/publicar"]:focus-visible .historietas-bottom-nav-publish-icon,
               html[data-historietas-tema-visual="foco"] body nav.historietas-bottom-nav .historietas-bottom-nav-item[href="/publicar"][aria-current="page"] .historietas-bottom-nav-publish-icon,
               html[data-historietas-tema-visual="foco"] body nav.historietas-bottom-nav .historietas-bottom-nav-item[href="/publicar"].historietas-bottom-nav-item-active .historietas-bottom-nav-publish-icon {
-                background: #050505 !important;
+                background: var(--historietas-bottom-nav-publish-bg) !important;
                 background-image: none !important;
                 border: 1px solid #FFFFFF !important;
                 color: #FFFFFF !important;
@@ -1443,7 +1444,7 @@ export default function RootLayout({
               }
 
               html[data-historietas-tema-visual="foco"] body nav.historietas-bottom-nav .historietas-bottom-nav-item[href="/publicar"]:not([aria-current="page"]):not(.historietas-bottom-nav-item-active) .historietas-bottom-nav-publish-icon {
-                background: #050505 !important;
+                background: var(--historietas-bottom-nav-publish-bg) !important;
                 background-image: none !important;
                 border: 1px solid #A1A1AA !important;
                 color: #A1A1AA !important;
@@ -1466,7 +1467,7 @@ export default function RootLayout({
 
               html[data-historietas-tema-visual="foco"] body nav.historietas-bottom-nav .historietas-bottom-nav-item[href="/publicar"][aria-current="page"] .historietas-bottom-nav-publish-icon,
               html[data-historietas-tema-visual="foco"] body nav.historietas-bottom-nav .historietas-bottom-nav-item[href="/publicar"].historietas-bottom-nav-item-active .historietas-bottom-nav-publish-icon {
-                background: #050505 !important;
+                background: var(--historietas-bottom-nav-publish-bg) !important;
                 background-image: none !important;
                 border: 1px solid #FFFFFF !important;
                 color: #FFFFFF !important;
@@ -1539,7 +1540,7 @@ export default function RootLayout({
               }
 
               html body nav.historietas-bottom-nav .historietas-bottom-nav-item[href="/publicar"]:not([aria-current="page"]):not(.historietas-bottom-nav-item-active) .historietas-bottom-nav-publish-icon {
-                background: #050505 !important;
+                background: var(--historietas-bottom-nav-publish-bg) !important;
                 background-image: none !important;
                 border: 1px solid #A1A1AA !important;
                 color: #A1A1AA !important;
@@ -1550,7 +1551,7 @@ export default function RootLayout({
 
               html body nav.historietas-bottom-nav .historietas-bottom-nav-item[href="/publicar"][aria-current="page"] .historietas-bottom-nav-publish-icon,
               html body nav.historietas-bottom-nav .historietas-bottom-nav-item[href="/publicar"].historietas-bottom-nav-item-active .historietas-bottom-nav-publish-icon {
-                background: #050505 !important;
+                background: var(--historietas-bottom-nav-publish-bg) !important;
                 background-image: none !important;
                 border: 1px solid #FFFFFF !important;
                 color: #FFFFFF !important;
