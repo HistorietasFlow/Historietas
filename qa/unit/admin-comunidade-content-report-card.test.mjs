@@ -74,14 +74,18 @@ test("cartão de conteúdo preserva estrutura, ações e acessibilidade", () => 
   );
 });
 
-test("página mantém o map, cálculos e atualizações de estado", () => {
+test("página agrupa a lista filtrada e preserva cálculos e ações por denúncia", () => {
   assert.match(
     pageSource,
     /import \{ AdminComunidadeContentReportCard \} from "\.\/components\/admin-comunidade-content-report-card";/,
   );
   assert.match(
     pageSource,
-    /denunciasFiltradas\.map\(\(denuncia\) => \{/,
+    /agruparDenunciasPorAlvo\(denunciasFiltradas\)/,
+  );
+  assert.match(
+    pageSource,
+    /grupo\.map\(\(denuncia\) => \{/,
   );
   assert.match(
     pageSource,

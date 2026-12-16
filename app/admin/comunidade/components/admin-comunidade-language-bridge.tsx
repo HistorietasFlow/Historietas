@@ -457,6 +457,14 @@ function traduzirTextoAdminComunidade(
       : `${inicio}${correspondencia[1]} denuncias de contenido encontradas${fim}`;
   }
 
+  correspondencia = /^(\d+)\s+denúncias$/i.exec(conteudo);
+
+  if (correspondencia) {
+    return language === "en"
+      ? `${inicio}${correspondencia[1]} reports${fim}`
+      : `${inicio}${correspondencia[1]} denuncias${fim}`;
+  }
+
   correspondencia = /^Denunciado em\s+(.+)$/i.exec(conteudo);
 
   if (correspondencia) {

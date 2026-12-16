@@ -81,6 +81,8 @@ const pageStyleNames = [
   "adminFiltersSheetSelectRowStyle",
   "adminFiltersSheetSelectStyle",
   "listStyle",
+  "reportGroupSummaryStyle",
+  "reportGroupExcerptStyle",
   "reportCardStyle",
   "reportHeaderStyle",
   "reportTitleWrapStyle",
@@ -138,7 +140,7 @@ test("Admin Comunidade delega todos os estilos React estáticos ao módulo extra
         /\bconst \w+Style: CSSProperties/g,
       ) || []
     ).length,
-    104,
+    106,
   );
   assert.match(
     stylesSource,
