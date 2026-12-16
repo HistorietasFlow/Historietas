@@ -1,5 +1,13 @@
 # Estado atual
 
+### Comentários por capítulo na página da obra
+
+A lista consulta em lote as contagens dos capítulos disponíveis pelo contrato
+`obter_metricas_conteudos`. O selo mostra zero só com confirmação da consulta.
+O balão abre o painel do Leitor na própria obra, com a mesma liberação por
+capítulo e conta. Abrir o painel não registra leitura. Fechar devolve o foco
+ao balão e preserva a posição da lista.
+
 ### Melhoria nº 8 — Clima da história
 
 Nova obra e Editar obra permitem informar Leve, Tenso ou Sombrio.

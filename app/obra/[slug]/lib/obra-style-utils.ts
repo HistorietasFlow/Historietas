@@ -188,7 +188,7 @@ export const chapterCardStyle: CSSProperties = {
     "linear-gradient(135deg, var(--historietas-obra-surface, #050505) 0%, var(--historietas-obra-bg-deep, #000000) 100%)",
   border: "1px solid rgba(255,255,255,0.07)",
   display: "grid",
-  gridTemplateColumns: "38px minmax(0, 1fr)",
+  gridTemplateColumns: "minmax(0, 1fr) auto",
   gap: "8px",
   alignItems: "center",
   minWidth: 0,
@@ -196,7 +196,6 @@ export const chapterCardStyle: CSSProperties = {
   boxShadow: "none",
   color: "inherit",
   textDecoration: "none",
-  cursor: "pointer",
 };
 
 export const chapterNumberStyle: CSSProperties = {
@@ -2011,7 +2010,6 @@ export const desktopChaptersListStyle: CSSProperties = {
 
 export const desktopChapterCardStyle: CSSProperties = {
   ...chapterCardStyle,
-  gridTemplateColumns: "50px minmax(0, 1fr) 126px",
   padding: "10px",
   gap: "10px",
 };

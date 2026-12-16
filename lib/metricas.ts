@@ -57,6 +57,7 @@ export type MetricasCapitulo = Readonly<{
   id: string;
   obraId: string;
   visualizacoes: number;
+  comentariosConfirmados: number | null;
   interacoes: Readonly<{
     curtidas: number;
     comentarios: number;
@@ -235,6 +236,7 @@ function normalizarRespostaMetricas(data: unknown): ContratoMetricas {
         id,
         obraId,
         visualizacoes: normalizarContador(linha.visualizacoes),
+        comentariosConfirmados: lerContadorConfirmado(linha.comentarios),
         interacoes: {
           curtidas: normalizarContador(linha.curtidas),
           comentarios: normalizarContador(linha.comentarios),
