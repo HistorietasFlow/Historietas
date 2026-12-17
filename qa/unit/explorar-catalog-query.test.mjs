@@ -173,6 +173,19 @@ test("memo, condição, efeito e paginação preservam o contrato atualizado", (
   assert.doesNotMatch(codigo, /onAuthStateChange|carregarDadosAutores|useExplorarInitialLoad/);
 });
 
+test("busca vazia só é confirmada pela página atual, sem falha", async (t) => {
+  const c = preparar(t, { busca: "xyz", termoBusca: "xyz" });
+  const pagina = { obraIds: [], proximoCursor: null, temMais: false };
+  assert.equal(c.render().buscaVerificada, false);
+  c.respostas.push(Promise.resolve({ obras: [], pagina }));
+  await c.disparar();
+  assert.equal(c.render().buscaVerificada, true);
+  assert.equal(c.render({ busca: "outra", termoBusca: "outra" }).buscaVerificada, false);
+  c.respostas.push(Promise.resolve({ obras: [], pagina, falhaTemporaria: true }));
+  await c.disparar();
+  assert.equal(c.render().buscaVerificada, false);
+});
+
 test("sem dados iniciais ou sem consulta personalizada não agenda nova consulta", (t) => {
   const c = preparar(t, { dadosExplorarCarregados: false, busca: "x", termoBusca: "x" });
   assert.equal(c.render().consultaCatalogoPersonalizada, true);

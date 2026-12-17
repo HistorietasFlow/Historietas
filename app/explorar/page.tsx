@@ -288,7 +288,8 @@ export default function ExplorarPage() {
   });
 
   const termoBusca = normalizarTexto(busca);
-  const { consultaCatalogoPersonalizada, carregarMaisObrasCatalogo, notaMinimaVerificada, tagExcluidaVerificada, generoExcluidoVerificado, statusEditorialVerificado, climaVerificado, palavrasVerificadas } =
+  const buscaDeObras = modoConteudo === "obras" && Boolean(termoBusca);
+  const { consultaCatalogoPersonalizada, carregarMaisObrasCatalogo, buscaVerificada, notaMinimaVerificada, tagExcluidaVerificada, generoExcluidoVerificado, statusEditorialVerificado, climaVerificado, palavrasVerificadas } =
     useExplorarCatalogQuery({
       modoConteudo,
       busca,
@@ -1143,11 +1144,13 @@ export default function ExplorarPage() {
         )}
 
         {totalResultados === 0 &&
+          (!buscaDeObras || (buscaVerificada && !carregandoMaisCatalogo)) &&
           !((palavrasAtivas || notaMinimaAtiva || tagExcluidaAtiva || generoExcluidoAtivo || statusEditorialAtivo || climaAtivo) && (!palavrasVerificadas || !notaMinimaVerificada || !tagExcluidaVerificada || !generoExcluidoVerificado || !statusEditorialVerificado || !climaVerificado || obraIdsBuscaRemota === null)) &&
           !erroCatalogoExplorar &&
           !erroColecoesExplorar &&
           (!filtroColecaoAtivo || colecoesCarregadas) && (
           <EstadoVazioExplorar
+            buscaDeObras={buscaDeObras}
             possuiObrasPublicadas={possuiObrasPublicadas || palavrasAtivas}
             modoConteudo={modoConteudo}
           />

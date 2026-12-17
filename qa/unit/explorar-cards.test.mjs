@@ -215,6 +215,23 @@ test("preserva os corpos dos cards, a rota de autor e a capa", () => {
   }
 });
 
+test("busca de obras sem resultados anuncia a orientação no idioma atual", () => {
+  for (const [idioma, titulo, dica] of [
+    ["pt-BR", "Nenhuma obra encontrada", "Tente outro termo ou revise os filtros."],
+    ["en", "No works found", "Try another search term or check your filters."],
+    ["es", "No se encontraron obras", "Prueba con otro término o revisa los filtros."],
+  ]) {
+    language = idioma;
+    const saida = html(EstadoVazioExplorar, {
+      modoConteudo: "obras", buscaDeObras: true, possuiObrasPublicadas: false,
+    });
+    assert.match(saida, /role="status"/);
+    assert.ok(saida.includes(titulo));
+    assert.ok(saida.includes(dica));
+  }
+  language = "pt-BR";
+});
+
 test("componentes auxiliares preservam vazio, cabeçalho e regras do carrossel", () => {
   language = "pt-BR";
   assert.match(

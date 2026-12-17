@@ -153,6 +153,10 @@ const EXPLORAR_UI_TRANSLATIONS: Record<string, ExplorarTranslationEntry> = {
     en: "No works found",
     es: "No se encontraron obras",
   },
+  "Tente outro termo ou revise os filtros.": {
+    en: "Try another search term or check your filters.",
+    es: "Prueba con otro término o revisa los filtros.",
+  },
   "PUBLIQUE SUA HISTÓRIA": {
     en: "PUBLISH YOUR STORY",
     es: "PUBLICA TU HISTORIA",
