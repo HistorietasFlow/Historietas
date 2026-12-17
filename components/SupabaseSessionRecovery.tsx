@@ -10,9 +10,9 @@ import {
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
 
-function removerCookiesAuthInvalidos() {
+function listarCookiesSessaoLocal() {
   if (typeof document === "undefined" || !supabaseUrl) {
-    return;
+    return [];
   }
 
   const nomes = document.cookie
@@ -20,7 +20,11 @@ function removerCookiesAuthInvalidos() {
     .map((cookie) => cookie.split("=", 1)[0]?.trim() || "")
     .filter(Boolean);
 
-  obterNomesCookiesSessaoSupabase(nomes, supabaseUrl).forEach((nome) => {
+  return obterNomesCookiesSessaoSupabase(nomes, supabaseUrl);
+}
+
+function removerCookiesAuthInvalidos() {
+  listarCookiesSessaoLocal().forEach((nome) => {
     document.cookie = `${nome}=; Path=/; Max-Age=0; SameSite=Lax`;
   });
 }
@@ -29,6 +33,10 @@ export default function SupabaseSessionRecovery() {
   const router = useRouter();
 
   useEffect(() => {
+    // Um visitante sem cookies já está anônimo. Atualizar a rota nesse caso
+    // pode recarregar o documento inteiro quando a resposta é um 404.
+    if (listarCookiesSessaoLocal().length === 0) return;
+
     let ativo = true;
 
     async function validarSessao() {

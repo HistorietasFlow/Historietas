@@ -1,5 +1,6 @@
 "use client";
 
+import HistorietasLogoMark from "../components/HistorietasLogoMark";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { useHistorietasLanguage } from "../components/HistorietasLanguageProvider";
@@ -48,24 +49,19 @@ const NOT_FOUND_TRANSLATIONS: Record<
   },
 };
 
-function marcarPaginaPronta(elemento: HTMLElement | null) {
-  // Este sinal só existe após o React conectar a página 404 no navegador.
-  if (elemento) elemento.dataset.historietasNotFoundReady = "true";
-}
-
 export default function NotFound() {
   const { language } = useHistorietasLanguage();
   const texts = NOT_FOUND_TRANSLATIONS[language];
 
   return (
-    <main ref={marcarPaginaPronta} style={pageStyle}>
+    <main style={pageStyle}>
       <style>{`${historietasThemeCss}${notFoundPageCss}`}</style>
 
       <div style={topWaterFadeStyle} aria-hidden="true" />
 
       <section style={containerStyle} aria-labelledby="not-found-title">
         <Link href="/" style={logoStyle} aria-label={texts.homeAria}>
-          <span style={logoMarkStyle}>H</span>
+          <span style={logoMarkStyle}><HistorietasLogoMark /></span>
           <span className="historietas-theme-logo-text" style={logoTextStyle}>
             istorietas
           </span>

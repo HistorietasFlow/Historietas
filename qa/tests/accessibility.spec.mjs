@@ -85,12 +85,22 @@ for (const dispositivo of ["desktop", "mobile"]) {
   test(`404 oferece retorno legível e acessível por teclado (${dispositivo})`, async ({ page }) => {
     await page.setViewportSize(dispositivo === "mobile"
       ? { width: 390, height: 844 } : { width: 1440, height: 900 });
-    const resposta = await page.goto("/rota-inexistente-qa-404");
+    const rota = "/rota-inexistente-qa-404";
+    let carregamentos = 0;
+    page.on("request", (request) => {
+      if (
+        request.isNavigationRequest() &&
+        request.frame() === page.mainFrame() &&
+        new URL(request.url()).pathname === rota
+      ) {
+        carregamentos++;
+      }
+    });
+    const resposta = await page.goto(rota);
     expect(resposta?.status()).toBe(404);
-    // O HTML do 404 pode estar visível antes de o App Router hidratar a página.
-    // Faça a auditoria no documento interativo, não no conteúdo inicial.
-    const main = page.locator('main[data-historietas-not-found-ready="true"]');
-    await expect(main).toBeVisible();
+    const main = page.locator("main").filter({
+      has: page.getByRole("heading", { name: "Página não encontrada" }),
+    });
     await expect(page.locator("main.historietas-loading-page")).toHaveCount(0);
     await expect(main.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
     const voltar = main.getByRole("link", { name: "Voltar para Home", exact: true });
@@ -101,8 +111,10 @@ for (const dispositivo of ["desktop", "mobile"]) {
     await expect(page).toHaveURL(/\/rota-inexistente-qa-404$/);
 
     await voltar.focus();
+    await expect(voltar).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/$/);
+    expect(carregamentos).toBe(1);
   });
 
   test(`obra pública integra o baseline axe após renderizar o conteúdo (${dispositivo})`, async ({ page }) => {
