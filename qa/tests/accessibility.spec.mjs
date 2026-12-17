@@ -87,12 +87,18 @@ for (const dispositivo of ["desktop", "mobile"]) {
       ? { width: 390, height: 844 } : { width: 1440, height: 900 });
     const resposta = await page.goto("/rota-inexistente-qa-404");
     expect(resposta?.status()).toBe(404);
-    await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
-    const voltar = page.getByRole("link", { name: "Voltar para Home", exact: true });
+    // O HTML do 404 pode estar visível antes de o App Router hidratar a página.
+    // Faça a auditoria no documento interativo, não no conteúdo inicial.
+    const main = page.locator('main[data-historietas-not-found-ready="true"]');
+    await expect(main).toBeVisible();
+    await expect(page.locator("main.historietas-loading-page")).toHaveCount(0);
+    await expect(main.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
+    const voltar = main.getByRole("link", { name: "Voltar para Home", exact: true });
     await expect(voltar).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await expect(voltar).toHaveCSS("color", "rgb(0, 0, 0)");
     await expect(page.getByRole("link", { name: "Explorar obras" })).toHaveAttribute("href", "/explorar");
     await esperarAxeSemViolacoesCriticas(page, "404");
+    await expect(page).toHaveURL(/\/rota-inexistente-qa-404$/);
 
     await voltar.focus();
     await page.keyboard.press("Enter");

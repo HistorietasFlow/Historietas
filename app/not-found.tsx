@@ -48,12 +48,17 @@ const NOT_FOUND_TRANSLATIONS: Record<
   },
 };
 
+function marcarPaginaPronta(elemento: HTMLElement | null) {
+  // Este sinal só existe após o React conectar a página 404 no navegador.
+  if (elemento) elemento.dataset.historietasNotFoundReady = "true";
+}
+
 export default function NotFound() {
   const { language } = useHistorietasLanguage();
   const texts = NOT_FOUND_TRANSLATIONS[language];
 
   return (
-    <main style={pageStyle}>
+    <main ref={marcarPaginaPronta} style={pageStyle}>
       <style>{`${historietasThemeCss}${notFoundPageCss}`}</style>
 
       <div style={topWaterFadeStyle} aria-hidden="true" />
