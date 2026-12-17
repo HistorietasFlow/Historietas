@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "historietas-pwa-";
 const DOWNLOADS_ATIVOS = new URL(self.location.href).searchParams.get("downloads") === "1";
-const CACHE_NAME = `${CACHE_PREFIX}${DOWNLOADS_ATIVOS ? "v4-downloads" : "v3"}`;
+const CACHE_NAME = `${CACHE_PREFIX}${DOWNLOADS_ATIVOS ? "v5-downloads" : "v4"}`;
 const TELA_DOWNLOADS = "/downloads-offline/index.html";
 const ARQUIVOS_DOWNLOADS = [
   TELA_DOWNLOADS,
@@ -14,6 +14,8 @@ const STATIC_ASSETS = [
   "/icon-512.png",
   "/maskable-icon-512.png",
   "/apple-touch-icon.png",
+  "/pwa-icon-192.png",
+  "/pwa-icon-512.png",
   ...(DOWNLOADS_ATIVOS ? ARQUIVOS_DOWNLOADS : []),
 ];
 
@@ -21,7 +23,9 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(STATIC_ASSETS))
+      .then((cache) =>
+      cache.addAll(STATIC_ASSETS.map((path) => new Request(path, { cache: "reload" }))),
+    )
       .then(() => self.skipWaiting()),
   );
 });
