@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { loadApplicationModule } from "../helpers/load-application-module.mjs";
 import {
   erroExigeLimpezaSessaoLocal,
   obterChaveSessaoSupabase,
@@ -80,6 +81,48 @@ test("seleciona apenas os cookies Auth do projeto atual", () => {
     ),
     [chave, `${chave}.0`, `${chave}.1`, `${chave}-code-verifier`],
   );
+});
+
+test("só atualiza a rota ao recuperar uma sessão local existente", async (t) => {
+  const url = "http://127.0.0.1:54321";
+  const chave = obterChaveSessaoSupabase(url);
+  const urlOriginal = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const documentoOriginal = Object.getOwnPropertyDescriptor(globalThis, "document");
+  process.env.NEXT_PUBLIC_SUPABASE_URL = url;
+  t.after(() => {
+    if (urlOriginal === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = urlOriginal;
+    if (documentoOriginal) Object.defineProperty(globalThis, "document", documentoOriginal);
+    else delete globalThis.document;
+  });
+
+  const chamadas = [];
+  let cookies = "tema=foco; sb-outroprojeto-auth-token=fixture";
+  globalThis.document = {
+    get cookie() { return cookies; },
+    set cookie(valor) { chamadas.push(valor.split(";", 1)[0]); },
+  };
+  const { default: recuperarSessao } = loadApplicationModule("components/SupabaseSessionRecovery.tsx", {
+    react: { useEffect: iniciar => iniciar() },
+    "next/navigation": { useRouter: () => ({ refresh: () => chamadas.push("refresh") }) },
+    "@/lib/supabase/client": { supabase: { auth: {
+      getUser: async () => {
+        chamadas.push("getUser");
+        return { error: { name: "AuthSessionMissingError" } };
+      },
+      signOut: async ({ scope }) => chamadas.push(scope),
+    } } },
+    "@/lib/supabase/session-recovery.mjs": { erroExigeLimpezaSessaoLocal, obterNomesCookiesSessaoSupabase },
+  });
+
+  recuperarSessao();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(chamadas, []);
+
+  cookies += `; ${chave}.0=fixture`;
+  recuperarSessao();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(chamadas, ["getUser", `${chave}.0=`, "local", `${chave}.0=`, "refresh"]);
 });
 
 // Executar as regressões de redefinição no gate de sessão já existente da CI.

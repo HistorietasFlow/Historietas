@@ -67,6 +67,8 @@ const nextConfig: NextConfig = {
     HISTORIETAS_DOWNLOADS_BUILD: downloadsHabilitados ? "1" : "0",
   },
   poweredByHeader: false,
+  // Entrega a metadata no <head> do primeiro documento, mesmo em rotas dinâmicas.
+  htmlLimitedBots: /.*/,
   ...(downloadsHabilitados ? {
     async rewrites() {
       return [{ source: "/downloads", destination: "/downloads-offline/index.html" }];

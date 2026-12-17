@@ -296,8 +296,8 @@ const actionsStyle: CSSProperties = {
 const primaryButtonStyle: CSSProperties = {
   minHeight: "46px",
   borderRadius: "999px",
-  background: "var(--historietas-accent, #F97316)",
-  color: "#FFFFFF",
+  background: "#FFFFFF",
+  color: "#000000",
   textDecoration: "none",
   fontSize: "13px",
   fontWeight: 950,
