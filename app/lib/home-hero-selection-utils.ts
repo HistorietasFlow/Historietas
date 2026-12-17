@@ -32,7 +32,7 @@ export function criarObrasHeroHome<
 >(obrasPublicadas: ObraHeroSelecionavelHome<Capitulo>[], termoBusca: string) {
   if (!termoBusca) {
     return obrasPublicadas
-      .slice(0, 6)
+      .slice(0, 5)
       .map((obra) => criarObraHeroLocalHome(obra));
   }
 
@@ -86,6 +86,6 @@ export function criarObrasHeroHome<
         resultadoA.ordem - resultadoB.ordem
       );
     })
-    .slice(0, 6)
+    .slice(0, 5)
     .map(({ obra }) => criarObraHeroLocalHome(obra));
 }

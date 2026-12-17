@@ -21,25 +21,21 @@ const interacoesObra = readFileSync(
   "utf8",
 );
 
-test("acoes do hero preservam props, CTA condicional e estilos responsivos", () => {
+test("acoes do hero preservam props e estilos responsivos sem CTA de leitura", () => {
   for (const trecho of [
     "isDesktop: boolean;",
-    "leituraHref?: string;",
-    "leituraRotulo: string;",
-    "leituraAriaLabel: string;",
     "seguindo: boolean;",
     "acoesAbertas: boolean;",
     "onAlternarSeguir: () => void | Promise<void>;",
     "onAlternarAcoes: () => void;",
     "style={isDesktop ? desktopHeroActionsStyle : heroActionsStyle}",
-    "{leituraHref ? (",
-    "href={leituraHref}",
-    "aria-label={leituraAriaLabel}",
-    "desktopPrimaryReadingButtonStyle",
-    "primaryReadingButtonStyle",
   ]) {
     assert.ok(acoesHero.includes(trecho), trecho);
   }
+});
+
+test("acoes do hero nao incluem atalho de leitura", () => {
+  assert.doesNotMatch(acoesHero, /<Link|href=|leituraHref/);
 });
 
 test("acoes do hero preservam seguir, estilos na ordem atual e menu acessivel", () => {
@@ -73,18 +69,14 @@ test("acoes do hero preservam seguir, estilos na ordem atual e menu acessivel", 
   assert.match(acoesHero, />\s*\+\s*<\/button>/);
 });
 
-test("cliente preserva a decisao de leitura, hook e callbacks do hero", () => {
+test("cliente preserva hooks e callbacks do hero", () => {
   for (const trecho of [
-    "const acaoLeituraPrincipal = obterAcaoLeituraPrincipalObra(obraLeitura)",
     "const [obraSeguida, setObraSeguida]",
     'import { useObraWorkInteractions } from "./hooks/use-obra-work-interactions"',
     "} = useObraWorkInteractions({",
     'import { useObraActionsSheet } from "./hooks/use-obra-actions-sheet"',
     "} = useObraActionsSheet();",
     "<ObraHeroActions",
-    "leituraHref={acaoLeituraPrincipal.hrefCta}",
-    "leituraRotulo={acaoLeituraPrincipal.rotulo}",
-    "leituraAriaLabel={`${acaoLeituraPrincipal.rotulo}: ${obra.titulo}`}",
     "seguindo={obraSeguida}",
     "acoesAbertas={acoesObraAbertas}",
     "onAlternarSeguir={alternarSeguirObra}",

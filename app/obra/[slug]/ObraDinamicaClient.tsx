@@ -45,7 +45,7 @@ import { obterClassificacaoIndicativaCompactaObra, obterContextoAutorObra, obter
 import { criarLinkComunidadeObra, criarLinkPerfilAutor } from "./lib/obra-navigation-utils";
 import { ObraDinamicaLanguageBridge } from "./components/obra-dinamica-language-bridge";
 import { capaObraPodeSerOtimizada, obterIniciaisCapaObra } from "./lib/obra-cover-utils";
-import { obterAcaoLeituraPrincipalObra, obterCapitulosObraPublica, obterIndicadorConteudoObraPublica, obterObraDisponivelExibida, obterTextoDisponibilidadeCapitulosObra, type CapituloDinamico } from "./lib/obra-reading-utils";
+import { obterCapitulosObraPublica, obterIndicadorConteudoObraPublica, obterObraDisponivelExibida, obterTextoDisponibilidadeCapitulosObra, type CapituloDinamico } from "./lib/obra-reading-utils";
 import { criarEstruturaComentariosObra, obterObraIdComentarios, type ComentarioObraPublico, type RespostaComentarioObra } from "./lib/obra-comment-utils";
 import { copiarLinkComFallback } from "./lib/obra-share-utils";
 import { obraPageCss } from "./lib/obra-page-css";
@@ -71,7 +71,6 @@ import ObraChapterCommentsPanel from "./components/obra-chapter-comments-panel";
 import { useObraChapterCommentCounts } from "./hooks/use-obra-chapter-comment-counts";
 import ArquivoObraPublico from "./components/arquivo-obra-publico";
 import ObraRatingSummary from "./components/obra-rating-summary";
-import { textosStatusEditorial } from "../../../lib/statusEditorial";
 import ObraHeroHeader from "./components/obra-hero-header";
 import ObraHeroCover from "./components/obra-hero-cover";
 import ObraHeroMetaBar from "./components/obra-hero-meta-bar";
@@ -553,8 +552,6 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
     }
   }
 
-  const acaoLeituraPrincipal = obterAcaoLeituraPrincipalObra(obraLeitura);
-
   const resumoAvaliacaoCabecalho = (
     <ObraRatingSummary
       media={avaliacaoObra.media}
@@ -775,9 +772,6 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
 
   const classificacaoIndicativaCompacta =
     obterClassificacaoIndicativaCompactaObra(obra.classificacaoIndicativa);
-  const ariaLabelCapaObra = acaoLeituraPrincipal.capituloPrincipal
-    ? `${acaoLeituraPrincipal.rotulo}: ${obra.titulo}`
-    : `Abrir ${obra.titulo}`;
 
   return (
     <>
@@ -810,8 +804,6 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
           <div style={isDesktop ? desktopHeroContentStyle : heroContentStyle} data-obra-responsive="hero-content">
             <ObraHeroCover
               isDesktop={isDesktop}
-              href={acaoLeituraPrincipal.hrefPrincipal}
-              ariaLabel={ariaLabelCapaObra}
               capa={obra.capa}
               capaOtimizada={capaObraPodeSerOtimizada(obra.capa)}
               iniciais={obterIniciaisCapaObra(obra.titulo)}
@@ -836,13 +828,6 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
                 sinopse={obra.sinopse}
               />
 
-              {snapshotInicial && publica.pronta && obra.statusEditorial !== undefined && (
-                <p data-historietas-i18n-ignore="true" style={{ fontSize: 13, overflowWrap: "anywhere" }}>
-                  {textosStatusEditorial(language).label}: {obra.statusEditorial === null
-                    ? textosStatusEditorial(language).indefinido : textosStatusEditorial(language)[obra.statusEditorial]}
-                </p>
-              )}
-
               <ObraHeroMetaBar
                 isDesktop={isDesktop}
                 autorNome={autorObraNome}
@@ -855,9 +840,6 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
 
               <ObraHeroActions
                 isDesktop={isDesktop}
-                leituraHref={acaoLeituraPrincipal.hrefCta}
-                leituraRotulo={acaoLeituraPrincipal.rotulo}
-                leituraAriaLabel={`${acaoLeituraPrincipal.rotulo}: ${obra.titulo}`}
                 seguindo={obraSeguida}
                 acoesAbertas={acoesObraAbertas}
                 onAlternarSeguir={alternarSeguirObra}
