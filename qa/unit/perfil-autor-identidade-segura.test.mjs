@@ -332,3 +332,67 @@ test("página inteira aguarda a privacidade atual e mostra erro sem revelar o pe
   assert.equal(obterEstadoVisualPaginaPerfilAutor({ ...base, erroCarregamento: true }), "erro-carregamento");
   assert.equal(obterEstadoVisualPaginaPerfilAutor({ ...base, privacidadeAtual: true }), "pronto");
 });
+
+test("Diário só consulta progresso do titular e descarta a resposta após troca de sessão", async t => {
+  const h = hooks(), jobs = [], consultas = [], estados = [];
+  const pendente = adiar();
+  const anterior = globalThis.window;
+  globalThis.window = { setTimeout(fn) { jobs.push(fn); return jobs.length; }, clearTimeout() {} };
+  t.after(() => { h.cleanup(); globalThis.window = anterior; });
+  const vazio = constants.diarioPerfilVazio;
+  const loader = load("app/perfil-autor/lib/profile-diary-loader.ts", {
+    "../../../lib/supabase/client": {},
+    "../../../lib/historietasAdultContent": {},
+    "./profile-user-collections-loader": {
+      carregarRegistrosDiarioPerfil: async (tabela, id) => {
+        consultas.push([tabela, id]);
+        return tabela === "progresso_leitura" ? pendente.promise : [];
+      },
+    },
+    "./profile-published-works-loader": { carregarObrasPublicadasPorIdsSupabase: async () => [] },
+    "./profile-diary-local-utils": { coletarObraIdsRegistrosDiarioPerfil: () => [] },
+    "./profile-diary-item-utils": { montarMapaObrasDiario: () => ({}) },
+    "./profile-diary-merge-utils": { ordenarItensDiarioPerfil: itens => itens },
+    "./profile-diary-record-utils": {},
+    "./profile-formatters": {},
+    "./data-normalizers": { mesclarObrasPorIdSlug: () => [] },
+    "./library-normalizers": {},
+  });
+  const { usePerfilAutorDiarySync } = load("app/perfil-autor/hooks/use-perfil-autor-diary-sync.ts", {
+    react: h.react, "../constants": constants, "../lib/profile-diary-loader": loader,
+    "../lib/profile-diary-local-utils": { montarDiarioPerfilLocal: () => vazio },
+    "../lib/profile-diary-record-utils": { criarEstadoDiarioPerfilVazio: () => vazio },
+    "../lib/profile-diary-merge-utils": { mesclarDiarioPerfilComLocal: remoto => remoto },
+  });
+  const props = {
+    perfilParaMostrar: { autorId: A, obras: [] }, obras: [], obrasFavoritas: [],
+    obrasConcluidas: [], obrasSeguidasBiblioteca: [], bibliotecaPerfilVisivel: true,
+    abaPerfil: "diario", versaoSincronizacaoBiblioteca: 0,
+    permissoesAbasPerfil: constants.PERMISSOES_ABAS_PERFIL_PROPRIO,
+    diarioPerfilVisivel: true, atividadesPerfilVisivel: true,
+    setDiarioPerfil: estado => estados.push(estado),
+  };
+  async function render(usuarioIdLogado, podeEditarPerfil) {
+    h.render(() => Reflect.apply(usePerfilAutorDiarySync, null, [{ ...props, usuarioIdLogado, podeEditarPerfil }]));
+    h.commit();
+    jobs.shift()();
+    await tick();
+  }
+  const progresso = () => consultas.filter(([tabela]) => tabela === "progresso_leitura");
+  await render("", false);
+  assert.deepEqual(progresso(), []);
+  assert.ok(consultas.some(([tabela]) => tabela === "diario_atividades"));
+  assert.equal(estados.at(-1).carregando, false);
+  await render(A, true);
+  assert.deepEqual(progresso(), [["progresso_leitura", A]]);
+  assert.equal(estados.at(-1).carregando, true);
+  await render(B, true); // A flag de edição ainda pertence à sessão anterior.
+  assert.equal(estados.at(-1).carregando, false);
+  const total = estados.length;
+  pendente.resolve([]);
+  await tick();
+  assert.equal(estados.length, total);
+  await render("", false);
+  assert.deepEqual(progresso(), [["progresso_leitura", A]]);
+  assert.equal(estados.at(-1).carregando, false);
+});

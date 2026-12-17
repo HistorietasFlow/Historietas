@@ -46,7 +46,8 @@ export async function carregarDiarioPerfilSupabase(
     carregarRegistrosDiarioPerfil("seguindo_obras", userId),
     carregarRegistrosDiarioPerfil("favoritos", userId),
     carregarRegistrosDiarioPerfil("concluidas", userId),
-    carregarRegistrosDiarioPerfil("progresso_leitura", userId),
+    // O progresso só pode ser lido pelo titular, mesmo com o Diário público.
+    incluirPrivados ? carregarRegistrosDiarioPerfil("progresso_leitura", userId) : [],
   ]);
 
   const [avaliacoes, diarioAtividades] = await Promise.all([
