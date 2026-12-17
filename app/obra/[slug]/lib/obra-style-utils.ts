@@ -502,27 +502,6 @@ export const heroBottomMetricStyle: CSSProperties = {
   ...safeTextStyle,
 };
 
-export const primaryReadingButtonStyle: CSSProperties = {
-  minHeight: "50px",
-  gridColumn: "1 / -1",
-  borderRadius: "999px",
-  border: "1px solid #FFFFFF",
-  background: "#FFFFFF",
-  color: "#08080A",
-  textDecoration: "none",
-  fontSize: "14px",
-  fontWeight: 900,
-  fontFamily: "inherit",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  textAlign: "center",
-  padding: "0 22px",
-  boxSizing: "border-box",
-  boxShadow: "0 10px 28px rgba(0,0,0,0.28)",
-  ...safeTextStyle,
-};
-
 export const secondaryButtonStyle: CSSProperties = {
   minHeight: "50px",
   borderRadius: "999px",
@@ -1890,29 +1869,6 @@ export const desktopHeroStatsStyle: CSSProperties = {
   maxWidth: "100%",
   minWidth: 0,
   flexWrap: "wrap",
-};
-
-export const desktopPrimaryReadingButtonStyle: CSSProperties = {
-  minWidth: "176px",
-  minHeight: "50px",
-  padding: "0 22px",
-  borderRadius: "10px",
-  border: "1px solid #FFFFFF",
-  background: "#FFFFFF",
-  color: "#08080A",
-  textDecoration: "none",
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  fontFamily: "inherit",
-  fontSize: "14px",
-  fontWeight: 900,
-  lineHeight: 1.1,
-  textAlign: "center",
-  boxSizing: "border-box",
-  boxShadow: "0 10px 28px rgba(0,0,0,0.28)",
-  cursor: "pointer",
-  ...safeTextStyle,
 };
 
 export const desktopSecondaryFollowButtonStyle: CSSProperties = {

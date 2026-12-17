@@ -6,7 +6,7 @@ import typescript from "typescript";
 const modulo = readFileSync(
   new URL("../../app/lib/home-hero-selection-utils.ts", import.meta.url),
   "utf8",
-);
+).replace(/\r\n/g, "\n");
 const pagina = readFileSync(new URL("../../app/page.tsx", import.meta.url), "utf8");
 
 const moduloExecutavel = modulo
@@ -58,8 +58,8 @@ function criarObra(titulo, sobrescritas = {}) {
   };
 }
 
-test("criarObrasHeroHome mantém as seis primeiras obras sem busca e normaliza a saída", () => {
-  const obras = Array.from({ length: 7 }, (_, indice) => criarObra(`Obra ${indice + 1}`));
+test("criarObrasHeroHome mantém as cinco primeiras obras sem busca e normaliza a saída", () => {
+  const obras = Array.from({ length: 6 }, (_, indice) => criarObra(`Obra ${indice + 1}`));
   const resultado = criarObrasHeroHome(obras, "");
 
   assert.deepEqual(resultado.map((obra) => obra.titulo), [
@@ -68,7 +68,6 @@ test("criarObrasHeroHome mantém as seis primeiras obras sem busca e normaliza a
     "Obra 3",
     "Obra 4",
     "Obra 5",
-    "Obra 6",
   ]);
   assert.ok(resultado.every((obra) => obra.convertidaParaHero));
 });
@@ -91,7 +90,6 @@ test("criarObrasHeroHome preserva a prioridade de relevância e o desempate orig
     "O termo parcial",
     "Outra",
     "Gênero",
-    "Tag",
   ]);
 });
 
@@ -123,7 +121,7 @@ test("home-hero-selection-utils estabelece a fronteira pura do useMemo", () => {
   assert.match(modulo, /autor\.startsWith\(termoBusca\)/);
   assert.match(modulo, /tags\.some\(\(tag\) => tag\.startsWith\(termoBusca\)\)/);
   assert.match(modulo, /resultadoA\.relevancia - resultadoB\.relevancia \|\|[\s\S]*?resultadoA\.ordem - resultadoB\.ordem/);
-  assert.match(modulo, /\.slice\(0, 6\)/);
+  assert.match(modulo, /\.slice\(0, 5\)/);
   assert.doesNotMatch(modulo, /useMemo|useState|useEffect|supabase|localStorage/);
   assert.match(pagina, /import \{ criarObrasHeroHome \} from "\.\/lib\/home-hero-selection-utils";/);
   assert.match(
