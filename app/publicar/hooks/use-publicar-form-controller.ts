@@ -27,6 +27,7 @@ export function usePublicarFormController({
 }: UsePublicarFormControllerParams) {
   const basicFields = usePublicarBasicFields({ setErro });
   const [statusEditorial, setStatusEditorial] = useState("");
+  const [climaHistoria, setClimaHistoria] = useState("");
   const tags = usePublicarTags({ setErro });
   const publicationOptions = usePublicarPublicationOptions({ setErro });
   const coverUpload = usePublicarCoverUpload({ setErro });
@@ -60,6 +61,7 @@ export function usePublicarFormController({
 
   const { salvarObra } = usePublicarSubmission({
     statusEditorial,
+    climaHistoria,
     arquivoCapituloTexto: contentFileUpload.arquivoCapituloTexto,
     arquivoCapituloTitulo: contentFileUpload.arquivoCapituloTitulo,
     arquivoObra: contentFileUpload.arquivoObra,
@@ -84,7 +86,9 @@ export function usePublicarFormController({
 
   return {
     statusEditorial,
+    climaHistoria,
     setStatusEditorial,
+    setClimaHistoria,
     ...basicFields,
     ...tags,
     ...publicationOptions,

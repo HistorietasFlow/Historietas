@@ -9,12 +9,15 @@ type MetricasComentarios = {
   carregado: boolean;
 };
 
-type DependenciasAcoesComentarios<T extends MetricasComentarios> = {
+type ObraComentario = Pick<ObraLocal, "id" | "autorId">;
+type CapituloComentario = Pick<CapituloLocal, "id" | "titulo">;
+
+type DependenciasAcoesComentarios<T extends MetricasComentarios, TObra extends ObraComentario> = {
   supabase: typeof import("../../../lib/supabase/client").supabase;
   obraId: string;
   capituloId: string;
-  obraAtual: ObraLocal | null;
-  capituloAtual: CapituloLocal | null;
+  obraAtual: TObra | null;
+  capituloAtual: CapituloComentario | null;
   comentariosCapitulo: ComentarioCapituloPublico[];
   router: { push: (href: string) => void };
   iniciarAcaoComentariosCapitulo: (chave: string) => boolean;
@@ -22,7 +25,7 @@ type DependenciasAcoesComentarios<T extends MetricasComentarios> = {
   obterUsuarioLogadoIdAtual: () => Promise<string>;
   execucaoIdentidadeAcaoEstaAtual: () => boolean;
   criarLoginHrefLeitor: (obraId?: string, capituloId?: string) => string;
-  criarHrefLeituraCapituloLeitor: (obra: ObraLocal, capituloId: string) => string;
+  criarHrefLeituraCapituloLeitor: (obra: TObra, capituloId: string) => string;
   carregarPerfilComentarioLeitor: (userId: string) => Promise<PerfilComentarioLeitor>;
   salvarComentarioCapituloSupabase: (
     capituloId: string,
@@ -33,8 +36,8 @@ type DependenciasAcoesComentarios<T extends MetricasComentarios> = {
   obterTextoRegistroLeitor: (registro: Record<string, unknown> | null | undefined, chave: string) => string;
   registrarNotificacaoInteracaoCapituloSupabase: (args: {
     tipo: "comentario-capitulo" | "curtida-comentario-capitulo";
-    obra: ObraLocal | null;
-    capitulo: CapituloLocal | null;
+    obra: TObra | null;
+    capitulo: CapituloComentario | null;
     comentarioId?: string;
     titulo: string;
     mensagem: string;
@@ -43,14 +46,15 @@ type DependenciasAcoesComentarios<T extends MetricasComentarios> = {
   }) => Promise<boolean>;
   salvarCurtidaComentarioCapituloLocal: (userId: string, comentarioId: string, curtiu: boolean) => void;
   TABELA_COMENTARIOS_CAPITULOS_CURTIDAS: "comentarios_capitulos_curtidas";
-  atualizarCapitulo: (dados: Partial<CapituloLocal>) => void;
+  atualizarCapitulo?: (dados: Partial<CapituloLocal>) => void;
   setComentarioStatus: Dispatch<SetStateAction<string>>;
   setMensagemAcao: Dispatch<SetStateAction<string>>;
-  setPerfilComentarioLeitor: Dispatch<SetStateAction<PerfilComentarioLeitor>>;
-  setComentarioDigitado: Dispatch<SetStateAction<string>>;
+  setPerfilComentarioLeitor: (perfil: PerfilComentarioLeitor) => void;
+  setComentarioDigitado?: Dispatch<SetStateAction<string>>;
   setComentariosCapitulo: Dispatch<SetStateAction<ComentarioCapituloPublico[]>>;
-  setMetricasCapitulo: Dispatch<SetStateAction<T>>;
-  setMostrarComentario: Dispatch<SetStateAction<boolean>>;
+  setMetricasCapitulo?: Dispatch<SetStateAction<T>>;
+  setMostrarComentario?: Dispatch<SetStateAction<boolean>>;
+  onQuantidadeAlterada?: () => void;
 };
 
 function obterIdsComentarioCapituloComRespostas(
@@ -78,7 +82,7 @@ function obterIdsComentarioCapituloComRespostas(
   return ids;
 }
 
-export function criarAcoesComentariosCapitulo<T extends MetricasComentarios>({
+export function criarAcoesComentariosCapitulo<T extends MetricasComentarios, TObra extends ObraComentario>({
   supabase,
   obraId,
   capituloId,
@@ -106,7 +110,8 @@ export function criarAcoesComentariosCapitulo<T extends MetricasComentarios>({
   setComentariosCapitulo,
   setMetricasCapitulo,
   setMostrarComentario,
-}: DependenciasAcoesComentarios<T>) {
+  onQuantidadeAlterada,
+}: DependenciasAcoesComentarios<T, TObra>) {
   async function enviarComentarioCapitulo(
     postId: string,
     textoRecebido: string,
@@ -193,20 +198,21 @@ export function criarAcoesComentariosCapitulo<T extends MetricasComentarios>({
         curtidas: [],
       };
 
-      atualizarCapitulo({
+      atualizarCapitulo?.({
         comentario: textoLimpo,
       });
-      setComentarioDigitado(textoLimpo);
+      setComentarioDigitado?.(textoLimpo);
       setComentariosCapitulo((comentariosAtuais) => [
         novoComentario,
         ...comentariosAtuais,
       ]);
-      setMetricasCapitulo((metricasAtuais) => ({
+      setMetricasCapitulo?.((metricasAtuais) => ({
         ...metricasAtuais,
         totalComentarios: metricasAtuais.totalComentarios + 1,
         carregado: true,
       }));
-      setMostrarComentario(true);
+      setMostrarComentario?.(true);
+      onQuantidadeAlterada?.();
 
       if (obraAtual && capituloAtual) {
         void registrarNotificacaoInteracaoCapituloSupabase({
@@ -291,10 +297,10 @@ export function criarAcoesComentariosCapitulo<T extends MetricasComentarios>({
       }
 
       if (!comentarioAtual.comentarioPaiId) {
-        atualizarCapitulo({
+        atualizarCapitulo?.({
           comentario: "",
         });
-        setComentarioDigitado("");
+        setComentarioDigitado?.("");
       }
 
       setComentariosCapitulo((comentariosAtuais) =>
@@ -302,7 +308,7 @@ export function criarAcoesComentariosCapitulo<T extends MetricasComentarios>({
           (comentario) => !idsParaRemover.has(comentario.id)
         )
       );
-      setMetricasCapitulo((metricasAtuais) => ({
+      setMetricasCapitulo?.((metricasAtuais) => ({
         ...metricasAtuais,
         totalComentarios: Math.max(
           0,
@@ -310,6 +316,7 @@ export function criarAcoesComentariosCapitulo<T extends MetricasComentarios>({
         ),
         carregado: true,
       }));
+      onQuantidadeAlterada?.();
       void postId;
     } finally {
       if (execucaoIdentidadeAcaoEstaAtual()) {

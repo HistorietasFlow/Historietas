@@ -1,5 +1,120 @@
 # Estado atual
 
+### Comentários por capítulo na página da obra
+
+A lista consulta em lote as contagens dos capítulos disponíveis pelo contrato
+`obter_metricas_conteudos`. O selo mostra zero só com confirmação da consulta.
+O balão abre o painel do Leitor na própria obra, com a mesma liberação por
+capítulo e conta. Abrir o painel não registra leitura. Fechar devolve o foco
+ao balão e preserva a posição da lista.
+
+### Melhoria nº 8 — Clima da história
+
+Nova obra e Editar obra permitem informar Leve, Tenso ou Sombrio.
+A migration `20261216122456_adicionar_clima_da_historia.sql` grava a escolha
+em `obras.clima_historia`. Obras antigas e escolhas em branco têm valor nulo.
+O Explorar combina `clima` na URL com os demais filtros de Obras e consulta
+o catálogo antes da paginação. Sem clima ativo, obras com valor nulo seguem
+elegíveis. As assinaturas anteriores do catálogo permanecem disponíveis.
+A migration deve ser aplicada antes do deploy que expõe o campo e o filtro.
+
+### Melhoria nº 1 — Origem das visualizações de obras
+
+O registro de visualizações da página da obra aceita as categorias
+`explorar` e `biblioteca`. A origem é gravada na mesma inserção que
+deduplica por obra, visitante e dia. Uma abertura posterior não reclassifica
+o registro, inclusive se a primeira origem era desconhecida. A migration
+`20261215233000_registrar_origem_visualizacao_obra.sql` deixa o histórico
+com origem nula e mantém o RPC acessível apenas ao servidor. A assinatura
+anterior continua contando acessos sem origem durante a implantação.
+Os links da Biblioteca que abrem o leitor continuam registrando visualizações
+de capítulo. A consulta das origens no Painel do Autor fica para outra etapa.
+
+### Melhoria nº 13 — Downloads para leitura offline
+
+Piloto integrado à main pela PR #2386, disponível no ambiente local.
+Inclui autorização no servidor, Downloads no IndexedDB por conta e abertura
+offline pelo endereço inicial do PWA. No Android físico, o app abriu pelo
+ícone em modo avião e leu os dois capítulos da obra de teste.
+A PR #2387 integrou a escolha do autor por obra, desligada por padrão,
+e o limite de 4 MB no JSON completo em UTF-8. No Android físico, a
+revogação tornou indisponível a cópia de **A ilha reservada** ao reconectar.
+A ativação no Historietas privado usa o controle de produção desligado por
+padrão e depende da migration no Supabase oficial.
+[Roteiro do piloto](../qa/downloads-piloto.md).
+
+### Melhoria nº 14 — Passkeys no login e nas configurações
+
+Integração local com o cliente compartilhado do Supabase. A flag
+`NEXT_PUBLIC_HISTORIETAS_PASSKEYS` começa desligada. A remoção de uma chave
+preserva as sessões existentes e o encerramento global é uma ação confirmada
+à parte. A ativação gerenciada depende de autorização e de uma decisão sobre
+o RP ID e as origens de produção.
+
+### Recomendações personalizadas em integração local
+
+Piloto local em Explorar e Ver mais com a RPC autorizada, ordem compartilhada
+e limite de duas obras por autor na seleção inteira. A falha que preenchia
+a primeira lista com obras do mesmo autor foi reproduzida e corrigida no
+patch local. Com Auth real e o SQL otimizado, nove obras de um autor
+geraram duas sugestões em cada fluxo. Em 21 obras de sete autores, o
+Explorar apresentou a seleção de 12 e o Ver mais manteve o mesmo início
+com 14 no total. A revogação retornou 401 sem recorrer ao catálogo amplo.
+O carregador compartilhado usa os gêneros das interações autorizadas do
+leitor autenticado. Sem interações elegíveis, usa a descoberta geral
+autorizada. Uma falha nos sinais encerra a seleção. O recurso segue
+desativado por padrão. Ver
+[roteiro local](../refatoracao-comunidade.md#explorar--piloto-local-de-recomendações).
+
+### Consulta de sinais de leitura com instalação fechada
+
+A migration `20261119045900_recomendacoes_sinais_inativos.sql` registra a
+consulta de gêneros e a autorização de autores em lote. A consulta só pode
+ser executada pelos clientes após uma liberação explícita de permissões.
+A equivalência com as regras canônicas passou em 297 decisões no laboratório.
+A instalação com acesso fechado e a reversão foram homologadas localmente.
+Ver [testes e reversão](../refatoracao-comunidade.md#consulta-de-sinais-instalada-com-acesso-fechado).
+
+### Consulta de catálogo com instalação fechada
+
+`20261119064537_recomendacoes_catalogo_inativo.sql` registra a consulta
+autorizada do Explorar e do Ver mais, com acesso fechado na instalação.
+Passaram 384 verificações de privacidade, 12 cenários de navegador e a reversão
+no Supabase descartável. O Supabase de homologação tem as 100 versões esperadas
+e as consultas de catálogo e sinais seguem fechadas pela Data API.
+O Preview privado foi homologado com Supabase Auth real e contas fictícias.
+As permissões temporárias foram revogadas e os dados de teste removidos.
+A PR #2372 integrou o código do Preview à main (`bc98ab0`).
+Ver [configuração do Preview](../refatoracao-comunidade.md#preview-privado-de-recomendações).
+
+### Recomendações em produção, desligadas por padrão
+
+O preparo de produção isola a origem do Supabase, exige a flag no build
+de `main` e limita a seção a leitores autenticados. As duas funções de
+sinais em produção conferem com as da homologação, considerando a
+normalização das quebras de linha. A verificação em somente leitura
+encontrou 98 versões em produção e duas pendências. O catálogo
+`20261119064537` entra no lote de recomendações e a versão de notificações
+`20261112013209` tem uma decisão separada. O
+[roteiro de ativação e reversão](../refatoracao-comunidade.md#preparação-da-ativação-em-produção)
+define as verificações anteriores à ativação.
+
+### Novas vozes em preparação local
+
+A seção do Explorar tem listagem desativada por padrão. As duas migrations
+propostas separam a autorização do download do registro e da seleção de autores.
+A instalação da segunda inicia a captura de estreias. Este registro descreve
+o patch local. A integração e a ativação no site privado dependem de autorização.
+Ver a [ordem de integração e pausa](../refatoracao-comunidade.md#explorar--novas-vozes).
+
+### Prévia de abertura no Explorar
+
+A PR #2364 integrou a rota, os cards e a RPC assinada. As duas migrations
+foram aplicadas no Supabase hospedado com versões 20261118063821 e
+20261118063908. Os arquivos do repositório usam essas versões e preservam
+os hashes do SQL aplicado. Instalação e ativação são etapas distintas.
+A rota e o botão admitem homologação e produção privada com configurações independentes. A habilitação no banco é explícita. Consulte os scripts em `docs/sql/previa-assinatura/`.
+
 ### Ranking Geral ativo; diagnóstico do login mobile ainda aberto (17/11/2026)
 
 - #2356 mesclada na main `a93e4efc92e561329647c36139c6cc6f8e599f0c`, com árvore idêntica ao head revisado. Reativação autorizada: deployment `dpl_4uwqZyPtpU6PtZMG9V5cmmykJV3Q` READY, Node 22, aliases de produção e Vercel Authentication all. Flag true somente production. API principal 200/ok/vazio/no-store; cursor inválido 400. Interface real desktop renderizou o estado vazio esperado, sem reproduzir o erro do gateway. Sem novas migrations ou dados remotos; conjunto público vazio, portanto sem paginação populada em produção.
@@ -7,6 +122,16 @@
 - Investigação vinculada à #2346: artefato sanitizado `14352192623` registrou rota login, documento complete, network vazio para os endpoints categorizados, error count 1, loading/continue 0. **A contagem antiga era global, não comprova erro do formulário:** o anunciador do App Router também usa role alert fora do form. Não atribuir a causa a validação, hidratação, Auth ou CI sem novas evidências.
 - Branch `qa/login-mobile-diagnostico-formulario`: diagnóstico lê somente o formulário em caso de falha, distinguindo campos vazios/iguais ao esperado, validade HTML e os dois erros locais conhecidos em pt/en/es. Valores e textos são comparados somente em memória; apenas categorias/contagens passam pelo sanitizador. Inclui documentos /login do frame principal para distinguir recarga de documento de RSC/iframe, sem inferir sua causa. Fluxo de login, tempo de espera, retries, asserções e gates preservados.
 - Local Node 22.23.5: 21/21 testes de diagnóstico/coleta, ESLint focado, sintaxe e diff check aprovados. O cenário de browser real permanece para CI descartável; não repetida a tentativa local bloqueada pelo socket do Chromium. Instrumentação não é correção do flaky; a causa permanece aberta. Sem novo merge, deploy ou alteração no banco nesta investigação.
+
+### Histórico de migrations do Supabase
+
+A revisão de 18/11 parte da PR #2365 e alinha mais 39 versões pelo Git.
+No conjunto das duas propostas, todos os 95 registros hospedados correspondem a
+um arquivo. O PH-1 de notificações (`20261112013209`) é a única versão só
+local. O catálogo confirma que seu efeito ainda está pendente em produção.
+Os 96 arquivos conservaram o conteúdo e a ordem. Ver a
+[correspondência e o ensaio](../operacao/historico-migrations-20261118.md)
+antes de decidir sobre a aplicação do PH-1.
 
 ### Histórico — SQL aplicado, ativação revertida e correção de transporte (17/11/2026)
 

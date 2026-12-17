@@ -61,7 +61,7 @@ for (const [dispositivo, viewport] of [
       .toEqual(indices.map(i => obras[i].titulo));
     for (const i of indices) {
       await expect(secao.getByRole("link", { name: obras[i].titulo, exact: true }))
-        .toHaveAttribute("href", `/obra/${obras[i].slug}`);
+        .toHaveAttribute("href", `/obra/${obras[i].slug}?origem_visualizacao=explorar`);
     }
     for (let i = 1; i < 12; i++) {
       await expect(secao.getByRole("link", { name: obras[i].titulo, exact: true })).toHaveCount(0);

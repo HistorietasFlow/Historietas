@@ -110,7 +110,7 @@ test("página mantém as derivações e o callback da Biblioteca antes de delega
   );
   assert.match(
     panel,
-    /<ProfileLibrarySection isDesktop=\{isDesktop\}>[\s\S]*?<LibraryTabs[\s\S]*?abaAtiva=\{abaAtiva\}[\s\S]*?onSelect=\{onSelect\}[\s\S]*?<ProfileLibraryContentState[\s\S]*?loading=\{loading\}[\s\S]*?empty=\{empty\}[\s\S]*?items=\{items\}[\s\S]*?renderItem=\{renderItem\}/,
+    /<ProfileLibrarySection isDesktop=\{isDesktop\}>[\s\S]*?<LibraryTabs[\s\S]*?abaAtiva=\{abaAtiva\}[\s\S]*?onSelect=\{onSelect\}[\s\S]*?<ProfileLibraryContentState[\s\S]*?loading=\{loading\}[\s\S]*?empty=\{empty\}[\s\S]*?items=\{itensFiltrados\}[\s\S]*?renderItem=\{renderItem\}/,
   );
   assert.doesNotMatch(pagina, /\{itensBibliotecaAtivos\.map\(/);
 });

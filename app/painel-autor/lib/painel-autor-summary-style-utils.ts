@@ -30,6 +30,12 @@ export const statCardStyle: CSSProperties = {
   overflow: "hidden",
 };
 
+export const audienceStatCardStyle: CSSProperties = {
+  ...statCardStyle,
+  flex: "1 1 calc(50% - 5px)",
+  gridColumn: "span 4",
+};
+
 export const statNumberStyle: CSSProperties = {
   color: "#FFFFFF",
   fontSize: "15px",

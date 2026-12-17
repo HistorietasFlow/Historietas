@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type {
   PreferenciasConta,
   ResumoLocal,
@@ -52,6 +53,7 @@ export type ConfiguracoesPageContentProps = {
   onLimparErroUsername: LimparErroUsernameConfiguracoes;
   onSalvar: SalvarConfiguracoes;
   onAbrirSeguranca: AbrirSegurancaConfiguracoes;
+  passkeys?: ReactNode;
   onAlternarPerfilPrivado: AlternarPerfilPrivadoConfiguracoes;
   onAlternarAprovacaoNovosSeguidores: AlternarAprovacaoNovosSeguidoresConfiguracoes;
   onCarregarUsuariosBloqueados: CarregarUsuariosBloqueadosConfiguracoes;

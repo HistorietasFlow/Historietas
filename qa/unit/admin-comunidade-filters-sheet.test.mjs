@@ -28,16 +28,16 @@ test("Admin Comunidade delega o painel de filtros ao componente dedicado", () =>
   );
   assert.match(
     pageSource,
-    /useAdminComunidadeModerationFilters\(\{\s*denuncias,\s*denunciasPerfis,\s*setMenuDenunciaAbertoId,\s*\}\)/,
+    /useAdminComunidadeModerationFilters\(\{\s*denuncias:.*denuncias,\s*denunciasPerfis:.*denunciasPerfis,\s*statusFiltro,\s*setStatusFiltro,\s*setMenuDenunciaAbertoId,\s*\}\)/,
   );
   assert.match(pageSource, /onSelecionarStatus=\{\(status\) => setStatusFiltro\(status\)\}/);
-  assert.match(pageSource, /onLimparFiltros=\{limparFiltros\}/);
+  assert.match(pageSource, /onLimparFiltros=\{limparFiltrosModeracao\}/);
 });
 
 test("AdminComunidadeFiltersSheet preserva status, rótulos e acessibilidade", () => {
   assert.match(
     componentSource,
-    /import type \{ StatusFiltroDenuncia \} from "\.\.\/lib\/admin-comunidade-filter-utils";/,
+    /type StatusFiltroDenuncia,[\s\S]*?from "\.\.\/lib\/admin-comunidade-filter-utils";/,
   );
   assert.match(componentSource, /STATUS_DENUNCIAS/);
   assert.match(componentSource, /STATUS_LABEL/);
@@ -53,6 +53,9 @@ test("AdminComunidadeFiltersSheet preserva status, rótulos e acessibilidade", (
     "Status",
     "Todas",
     "Arquivadas",
+    "Tipo",
+    "Motivo",
+    "Ver resultados",
     "✓",
     "Limpar filtros",
   ]) {
@@ -61,8 +64,9 @@ test("AdminComunidadeFiltersSheet preserva status, rótulos e acessibilidade", (
 
   assert.match(
     componentSource,
-    /busca \|\| statusFiltro !== "todas"/,
+    /\{filtrosAtivos && \(/,
   );
+  assert.match(componentSource, /obterMotivosFiltroDenuncia\(tipoFiltro\)/);
   assert.match(
     componentSource,
     /onSelecionarStatus\(status\);\s*onFechar\(\);/,

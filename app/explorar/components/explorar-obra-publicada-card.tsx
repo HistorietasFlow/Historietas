@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { AcoesComPrevia } from "./explorar-previa";
 import { useHistorietasLanguage } from "../../../components/HistorietasLanguageProvider";
+import { LinkObraComOrigem } from "../../../components/LinkObraComOrigem";
 import { criarSlugBase } from "../../../lib/utils";
 import type { ObraLocal } from "../lib/explorar-work-normalizers";
 import { normalizarContadorExplorar, totalCurtidasObra, totalComentariosObra, calcularProgressoLeitura } from "../lib/explorar-work-normalizers";
@@ -41,9 +43,11 @@ import {
 export default function ObraPublicadaCard({
   obra,
   isDesktop,
+  somenteVisualizacoes = false,
 }: {
   obra: ObraLocal;
   isDesktop?: boolean;
+  somenteVisualizacoes?: boolean;
 }) {
   const { language } = useHistorietasLanguage();
   const totalCurtidas = totalCurtidasObra(obra);
@@ -58,8 +62,9 @@ export default function ObraPublicadaCard({
 
   return (
     <article style={isDesktop ? criarDesktopPublishedCardTemaStyle() : criarPublishedCardTemaStyle()}>
-      <Link
+      <LinkObraComOrigem
         href={paginaPublicaHref}
+        origem="explorar"
         style={
           isDesktop
             ? criarDesktopPublishedCoverStyle(obra.capa)
@@ -72,7 +77,7 @@ export default function ObraPublicadaCard({
         }
       >
         {!obra.capa && null}
-      </Link>
+      </LinkObraComOrigem>
 
       <div style={isDesktop ? desktopPublishedInfoStyle : publishedInfoStyle}>
         <div style={cardTopStyle}>
@@ -123,26 +128,30 @@ export default function ObraPublicadaCard({
             {totalVisualizacoes}
           </span>
 
-          <span style={metricItemStyle}>
-            <span style={heartMetricIconStyle}>❤️</span>
-            {totalCurtidas}
-          </span>
+          {!somenteVisualizacoes && (
+            <>
+              <span style={metricItemStyle}>
+                <span style={heartMetricIconStyle}>❤️</span>
+                {totalCurtidas}
+              </span>
 
-          <span style={metricItemStyle}>
-            <span style={metricIconStyle}>💬</span>
-            {totalComentarios}
-          </span>
+              <span style={metricItemStyle}>
+                <span style={metricIconStyle}>💬</span>
+                {totalComentarios}
+              </span>
 
-          <span style={metricItemStyle}>
-            <span style={metricIconStyle}>
-              {obra.capitulos.length > 0 ? "📚" : obra.arquivoObra ? "📄" : "📚"}
-            </span>
-            {obra.capitulos.length > 0
-              ? `${obra.capitulos.length}`
-              : obra.arquivoObra
-                ? "1"
-                : "0"}
-          </span>
+              <span style={metricItemStyle}>
+                <span style={metricIconStyle}>
+                  {obra.capitulos.length > 0 ? "📚" : obra.arquivoObra ? "📄" : "📚"}
+                </span>
+                {obra.capitulos.length > 0
+                  ? `${obra.capitulos.length}`
+                  : obra.arquivoObra
+                    ? "1"
+                    : "0"}
+              </span>
+            </>
+          )}
         </div>
 
         {progressoLeitura > 0 && (
@@ -160,19 +169,22 @@ export default function ObraPublicadaCard({
           </div>
         )}
 
-        <div style={isDesktop ? desktopCardActionRowStyle : cardActionRowStyle}>
-          <span style={isDesktop ? desktopCardGenreBadgeStyle : cardGenreBadgeStyle}>
-            {traduzirGeneroExplorar(obra.genero, language)}
-          </span>
+        <AcoesComPrevia slug={obra.slugPrevia}>
+          <div style={isDesktop ? desktopCardActionRowStyle : cardActionRowStyle}>
+            <span style={isDesktop ? desktopCardGenreBadgeStyle : cardGenreBadgeStyle}>
+              {traduzirGeneroExplorar(obra.genero, language)}
+            </span>
 
-          <Link
-            href={paginaPublicaHref}
-            data-historietas-page-background-action="true"
-            style={criarCardPrimaryActionStyle(isDesktop)}
-          >
-            {traduzirTextoExplorar("Ver obra", language)}
-          </Link>
-        </div>
+            <LinkObraComOrigem
+              href={paginaPublicaHref}
+              origem="explorar"
+              data-historietas-page-background-action="true"
+              style={criarCardPrimaryActionStyle(isDesktop)}
+            >
+              {traduzirTextoExplorar("Ver obra", language)}
+            </LinkObraComOrigem>
+          </div>
+        </AcoesComPrevia>
       </div>
     </article>
   );

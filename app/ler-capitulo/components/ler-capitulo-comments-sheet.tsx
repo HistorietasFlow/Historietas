@@ -62,6 +62,8 @@ export type {
 } from "../lib/ler-capitulo-comment-types";
 
 type ComentariosCapituloSheetProps = {
+  titulo?: string;
+  erroCarregamento?: string;
   comentariosLiberados: boolean;
   onRevelarComentarios: () => void;
   post: ComentariosCapituloPost | null;
@@ -85,6 +87,8 @@ type ComentariosCapituloSheetProps = {
 };
 
 const ComentariosCapituloSheet = memo(function ComentariosCapituloSheet({
+  titulo,
+  erroCarregamento,
   comentariosLiberados,
   onRevelarComentarios,
   post,
@@ -270,12 +274,18 @@ const ComentariosCapituloSheet = memo(function ComentariosCapituloSheet({
         </div>
 
         <header style={commentsSheetHeaderStyle}>
-          <span style={commentsSheetHeaderSpacerStyle} aria-hidden="true" />
+          {titulo ? (
+            <button type="button" aria-label="Fechar comentários"
+              style={commentsSortMenuTriggerStyle} onClick={fecharSheetComentarios}>
+              <span aria-hidden="true">×</span>
+            </button>
+          ) : <span style={commentsSheetHeaderSpacerStyle} aria-hidden="true" />}
 
           <strong id="ler-capitulo-comments-title" style={commentsSheetTitleStyle}>
-            {!comentariosLiberados ? "Comentários protegidos" : post.comentarios.length === 1
-              ? "1 comentário"
-              : `${post.comentarios.length} comentários`}
+            {titulo ? <span data-historietas-i18n-ignore="true">{titulo}</span> :
+              !comentariosLiberados ? "Comentários protegidos" : post.comentarios.length === 1
+                ? "1 comentário"
+                : `${post.comentarios.length} comentários`}
           </strong>
 
           <div style={commentsSortMenuWrapStyle}>
@@ -339,6 +349,8 @@ const ComentariosCapituloSheet = memo(function ComentariosCapituloSheet({
               style={{ ...commentRepliesToggleStyle, marginLeft: 0, maxWidth: "100%", padding: 16, fontSize: 14 }}>
               Mostrar comentários — podem conter spoilers
             </button>
+          ) : erroCarregamento ? (
+            <p role="alert" data-historietas-i18n-ignore="true" style={commentsSheetErrorStyle}>{erroCarregamento}</p>
           ) : estruturaComentarios.comentariosRaiz.length > 0 ? (
             estruturaComentarios.comentariosRaiz.map((comentario) => {
               const respostas =

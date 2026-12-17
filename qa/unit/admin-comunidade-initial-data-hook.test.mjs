@@ -12,7 +12,7 @@ const pageSource = readFileSync(
   "utf8",
 );
 
-test("o hook concentra os sete estados de dados e expõe somente os setters necessários", () => {
+test("o hook concentra os dados iniciais e fornece o contexto autorizado", () => {
   assert.equal(existsSync(hookPath), true);
   assert.match(hookSource, /export function useAdminComunidadeInitialData/);
   assert.match(hookSource, /const \[carregando, setCarregando\] = useState\(true\);/);
@@ -24,7 +24,7 @@ test("o hook concentra os sete estados de dados e expõe somente os setters nece
   assert.match(hookSource, /const \[observacoes, setObservacoes\] = useState<Record<string, string>>\(\{\}\);/);
   assert.match(
     hookSource,
-    /return \{\s*carregando,\s*usuarioId,\s*ehAdmin,\s*denuncias,\s*setDenuncias,\s*denunciasPerfis,\s*setDenunciasPerfis,\s*reincidenciasPorUsuario,\s*observacoes,\s*setObservacoes,\s*\};/,
+    /return \{\s*carregando,\s*usuarioId,\s*ehAdmin,\s*denuncias,\s*setDenuncias,\s*denunciasPerfis,\s*setDenunciasPerfis,\s*reincidenciasPorUsuario,\s*observacoes,\s*setObservacoes,\s*contextoAutorizado,\s*\};/,
   );
 });
 
@@ -50,7 +50,7 @@ test("a página delega dados iniciais e mantém o lifecycle de fechamento do men
   assert.doesNotMatch(pageSource, /async function carregarReincidenciasModeracao/);
   assert.match(
     pageSource,
-    /useAdminComunidadeModerationFilters\(\{\s*denuncias,\s*denunciasPerfis,\s*setMenuDenunciaAbertoId,\s*\}\)/,
+    /useAdminComunidadeModerationFilters\(\{\s*denuncias:.*denuncias,\s*denunciasPerfis:.*denunciasPerfis,\s*statusFiltro,\s*setStatusFiltro,\s*setMenuDenunciaAbertoId,\s*\}\)/,
   );
   assert.match(pageSource, /useAdminComunidadeProfileReportActions\(/);
   assert.match(pageSource, /useAdminComunidadeContentReportActions\(/);

@@ -7,6 +7,7 @@ import { useCallback, useState } from "react";
 import { historietasThemeCss, useHistorietasTheme } from "../../lib/historietasTheme";
 import LanguageSelect from "../../components/LanguageSelect";
 import { useHistorietasLanguage } from "../../components/HistorietasLanguageProvider";
+import { usePasskeysDisponiveis } from "../../lib/supabase/passkeys";
 import { useLoginDesktopMode } from "./hooks/useLoginDesktopMode";
 import { useLoginExistingSessionRedirect } from "./hooks/useLoginExistingSessionRedirect";
 import { useLoginPasswordChangedNotice } from "./hooks/useLoginPasswordChangedNotice";
@@ -102,7 +103,8 @@ export default function LoginPage() {
     setAviso,
   });
   const isDesktop = useLoginDesktopMode();
-  const { enviarFormulario, capturarNavegacao, finalizarLogin, prepararContinuacao, continuacaoPendente, continuarLogin } = useLoginSubmitAction({
+  const passkeyDisponivel = usePasskeysDisponiveis();
+  const { enviarFormulario, entrarComPasskey, passkeyEmAndamento, capturarNavegacao, finalizarLogin, prepararContinuacao, continuacaoPendente, continuarLogin } = useLoginSubmitAction({
     router,
     language,
     t,
@@ -114,6 +116,7 @@ export default function LoginPage() {
     aceitouTermos,
     cientePrivacidade,
     carregando,
+    passkeyDisponivel,
     salvarProfile,
     setModo,
     setSenha,
@@ -177,6 +180,7 @@ export default function LoginPage() {
                 <div style={tabsStyle}>
                   <button
                     type="button"
+                    disabled={passkeyEmAndamento}
                     onClick={() => {
                       setModo("entrar");
                       setErro("");
@@ -190,6 +194,7 @@ export default function LoginPage() {
 
                   <button
                     type="button"
+                    disabled={passkeyEmAndamento}
                     onClick={() => {
                       setModo("criar");
                       setErro("");
@@ -331,6 +336,7 @@ export default function LoginPage() {
                 {!criandoConta && !recuperandoSenha && (
                   <button
                     type="button"
+                    disabled={passkeyEmAndamento}
                     onClick={() => {
                       setModo("recuperar");
                       setSenha("");
@@ -364,7 +370,7 @@ export default function LoginPage() {
                     cursor: carregando ? "not-allowed" : "pointer",
                   }}
                 >
-                  {carregando
+                  {carregando && !passkeyEmAndamento
                     ? t("wait")
                     : recuperandoSenha
                       ? t("sendRecoveryLink")
@@ -372,6 +378,17 @@ export default function LoginPage() {
                         ? t("create")
                         : t("signIn")}
                 </button>
+
+                {modo === "entrar" && passkeyDisponivel && !continuacaoPendente && (
+                  <button
+                    type="button"
+                    onClick={entrarComPasskey}
+                    disabled={carregando}
+                    style={secondaryButtonStyle}
+                  >
+                    {passkeyEmAndamento ? t("wait") : t("signInWithPasskey")}
+                  </button>
+                )}
 
                 {continuacaoPendente && (
                   <button type="button" onClick={continuarLogin} style={secondaryButtonStyle}>

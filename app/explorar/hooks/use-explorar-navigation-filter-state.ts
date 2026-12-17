@@ -19,6 +19,7 @@ export function useExplorarNavigationFilterState() {
   const [tagExcluida, setTagExcluida] = useState("");
   const [generoExcluido, setGeneroExcluido] = useState("");
   const [statusEditorial, setStatusEditorial] = useState("");
+  const [clima, setClima] = useState("");
   const [notaMinima, setNotaMinima] = useState<number | null>(null);
   const [filtroClassificacao, setFiltroClassificacao] = useState("todos");
   const [filtroCapitulos, setFiltroCapitulos] = useState("todos");
@@ -43,6 +44,8 @@ export function useExplorarNavigationFilterState() {
     generoExcluido,
     statusEditorial,
     setStatusEditorial,
+    clima,
+    setClima,
     setTagExcluida,
     setGeneroExcluido,
     notaMinima,

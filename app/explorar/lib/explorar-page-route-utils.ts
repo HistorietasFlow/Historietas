@@ -5,6 +5,7 @@ import type { OrdenacaoExplorar } from "./explorar-derived-utils";
 import { normalizarGeneroExcluido } from "../../../lib/catalogo-genero";
 import { normalizarTagCatalogo } from "../../../lib/catalogo-tag";
 import { normalizarNotaMinimaCatalogo } from "../../../lib/catalogo-nota-minima";
+import { normalizarClimaHistoria } from "../../../lib/climaHistoria";
 import { filtroStatusEditorial } from "../../../lib/statusEditorial";
 import { canonizarPalavrasUrl } from "../../../lib/catalogo-palavras";
 
@@ -26,6 +27,7 @@ export type FiltrosCompartilhaveisExplorar = Readonly<{
   tagExcluida?: string;
   generoExcluido?: string;
   statusEditorial?: string;
+  clima?: string;
   notaMinima?: number | null;
   palavrasMinimas?: string;
   palavrasMaximas?: string;
@@ -86,6 +88,7 @@ export function lerFiltrosCompartilhaveisExplorar(
   const modoConteudo = params.get("tipo") === "autores" ? "autores" : "obras";
   const notaMinima = modoConteudo === "obras"
     ? normalizarNotaMinimaCatalogo(params.get("notaMinima")) : null;
+  const clima = modoConteudo === "obras" ? normalizarClimaHistoria(params.get("clima")) : "";
 
   return {
     modoConteudo,
@@ -101,6 +104,7 @@ export function lerFiltrosCompartilhaveisExplorar(
     filtroFormato: normalizarFormatoExplorar(params.get("formato")),
     ...(modoConteudo === "obras" && filtroStatusEditorial(params.get("statusEditorial"))
       ? { statusEditorial: filtroStatusEditorial(params.get("statusEditorial")) } : {}),
+    ...(clima ? { clima } : {}),
     ...(notaMinima !== null ? { notaMinima } : {}),
     ...(modoConteudo === "obras" && normalizarTagCatalogo(params.get("tagExcluida"))
       ? { tagExcluida: normalizarTagCatalogo(params.get("tagExcluida")) } : {}),
@@ -156,6 +160,8 @@ export function criarUrlExplorar(
   if (notaMinima !== null) params.set("notaMinima", String(notaMinima));
   const statusEditorial = filtros.modoConteudo === "obras" ? filtroStatusEditorial(filtros.statusEditorial) : "";
   if (statusEditorial) params.set("statusEditorial", statusEditorial);
+  const clima = filtros.modoConteudo === "obras" ? normalizarClimaHistoria(filtros.clima) : "";
+  if (clima) params.set("clima", clima);
   if (filtros.modoConteudo === "obras") {
     for (const nome of ["palavrasMinimas", "palavrasMaximas"] as const) {
       const valor = canonizarPalavrasUrl(filtros[nome]);

@@ -1,5 +1,20 @@
 # Problemas conhecidos e soluções
 
+## Biblioteca — preservar o foco quando chegam as métricas
+
+A CI da #2395 registrou perda de foco nos formatos da Biblioteca e falha
+do Axe ao localizar o grupo. Aguardar a consulta inicial da Biblioteca não
+resolveu a falha. Ao atrasar a resposta de `obter_metricas_conteudos` até
+`Conto` estar selecionado, o teste reproduziu a perda de foco. A resposta
+recriava o objeto do perfil, acionava uma nova carga do Diário e desmontava
+os controles da Biblioteca.
+
+A sincronização usa o identificador do perfil e as obras que a Biblioteca
+consulta, preservando as dependências de privacidade e das coleções.
+O cenário de regressão libera a resposta real de métricas após selecionar
+`Conto` por teclado, verifica a atualização da curtida no cartão e
+confere se o foco permanece no filtro antes de rodar o Axe.
+
 ## QA login mobile — alerta global não identifica erro do formulário (17/11/2026)
 
 A CI verde da main [#44132670035](https://github.com/HistorietasFlow/Historietas/actions/runs/44132670035), commit `a93e4ef`, teve um flaky em `author-draft-chapters.spec.mjs:57` mobile: `waitForURL` após clicar ENTRAR excedeu 30 s; primeira tentativa 30.735 ms, retry aprovado em 5.770 ms. O artefato sanitizado registra documento complete em login, zero eventos dos endpoints categorizados, error count 1 e loading/continue 0. Esses dados não comprovam a causa.
@@ -223,9 +238,16 @@ Uma injeção de falha na asserção, somente em memória, comprovou o teardown:
 expiração, isolamento de sessão, ledger/quotas e pré-validação passaram depois
 da falha intencional, sem alterar o teste versionado nem aplicar retries.
 
-Não afrouxar quotas, RLS, locks ou a asserção para aprovar a CI. A correção da
-garantia de quota no fluxo legado exige avaliação dedicada do backend/ponto de
-commit; não improvisar escrita em `storage.objects` ou upgrade de Storage.
+A CI da #2388 reproduziu a aceitação dupla no passo de reservas e Storage.
+A migration `20261215173149` mantém o RLS na admissão e reaplica a projeção de
+cota na transação definitiva do Storage, com a identidade do usuário em
+`owner_id` e a mesma trava das reservas. A gravação é recusada se a vaga
+já tiver sido reservada. O pgTAP cobre a gravação com role de serviço após
+uma reserva e a substituição com cota cheia. O teste concorrente pela API
+confere também o total persistido de 30 itens.
+
+Ao atualizar o Storage, validar de novo o contrato de identidade na gravação
+final e a disputa pela última vaga, com os mesmos limites e políticas.
 Uploads ilustrados e sua publicação/limpeza continuam suspensos. A garantia
 exigida pelo teste permanece uma pendência, independentemente de passes ocasionais.
 
@@ -439,6 +461,20 @@ com `id = user_id = auth.uid()`, tipo `leitor` e nome sanitizado. `ON CONFLICT D
 NOTHING` seguido de reconciliação torna chamadas concorrentes e retries
 idempotentes. O wrapper público, grants e RLS permanecem restritos, e metadata
 editável serve apenas como texto de exibição.
+
+## Primeiro login de uma conta confirmada sem perfil
+
+No Supabase descartável, **Criar conta** e a confirmação de e-mail passaram.
+No primeiro login com senha, a criação de `public.profiles` retornou HTTP 403
+com SQLSTATE `42501`. A conta estava autenticada e o perfil ainda não existia.
+O `upsert` com atualização em conflito exigia permissão de atualização em
+`id` e `tipo` mesmo para inserir a primeira linha.
+
+O primeiro login insere o perfil de leitor sem atualizar a linha em caso de
+conflito. Se outra sessão tiver criado o perfil, o login confirma a linha da
+própria conta por `user_id`.
+Os logins seguintes usam a atualização existente do perfil, com as permissões
+por coluna e as políticas de acesso originais.
 
 ## Gate de publicação: erro temporário não é aceite ausente
 

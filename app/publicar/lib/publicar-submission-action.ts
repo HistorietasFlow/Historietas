@@ -1,5 +1,7 @@
 import type { FormEvent, MutableRefObject } from "react";
 import { supabase } from "../../../lib/supabase/client";
+import { registrarProximoCapitulo } from "../../../lib/publicacao-proximo-capitulo";
+import { normalizarClimaHistoria } from "../../../lib/climaHistoria";
 import { filtroStatusEditorial } from "../../../lib/statusEditorial";
 import {
   ACESSO_CONTEUDO_18_TEMPORARIAMENTE_BLOQUEADO,
@@ -35,6 +37,7 @@ import { calcularProgressoLeitura } from "./publicar-work-utils";
 
 export type SalvarObraPublicarParams = {
   statusEditorial?: string;
+  climaHistoria?: string;
   arquivoCapituloTexto: string;
   arquivoCapituloTitulo: string;
   arquivoObra: ArquivoObraLocal | null;
@@ -70,6 +73,7 @@ function escritaFoiRejeitadaPublicar(erro: { code?: string }) {
 export async function salvarObraPublicar(
   {
     statusEditorial,
+    climaHistoria,
     arquivoCapituloTexto,
     arquivoCapituloTitulo,
     arquivoObra,
@@ -219,6 +223,7 @@ export async function salvarObraPublicar(
         arquivoObraEnviado?.caminho || "";
       const link = `/obra/${slug}`;
 
+      const clima = normalizarClimaHistoria(climaHistoria);
       escritaIncerta = true;
       const { data: obraPreparada, error: erroObra } = await supabase.from("obras").insert({
         id: obraId,
@@ -228,6 +233,7 @@ export async function salvarObraPublicar(
         genero: generoFinal,
         formato: formatoFinal,
         status_editorial: filtroStatusEditorial(statusEditorial) || null,
+        ...(clima ? { clima_historia: clima } : {}),
         classificacao_indicativa: classificacaoFinal,
         avisos_conteudo: avisosConteudo18Normalizados,
         sinopse: sinopse.trim(),
@@ -258,6 +264,7 @@ export async function salvarObraPublicar(
       obraCriadaId = obraId;
       escritaIncerta = false;
 
+      let primeiroCapituloPublicado = false;
       if (capitulosIniciais.length > 0) {
         escritaIncerta = true;
         const { data: capitulosSalvos, error: erroCapitulo } = await supabase.from("capitulos").insert(
@@ -272,7 +279,7 @@ export async function salvarObraPublicar(
             criado_em: criadaEm,
             atualizado_em: criadaEm,
           }))
-        ).select("id, obra_id, user_id");
+        ).select("id, obra_id, user_id, ordem, publicado");
 
         if (erroCapitulo) {
           escritaIncerta = !escritaFoiRejeitadaPublicar(erroCapitulo);
@@ -285,6 +292,7 @@ export async function salvarObraPublicar(
             capitulosSalvos[0]?.user_id !== userId) {
           throw new Error("A criação do capítulo inicial não foi confirmada.");
         }
+        primeiroCapituloPublicado = capitulosSalvos[0].ordem === 1 && capitulosSalvos[0].publicado === true;
         escritaIncerta = false;
       }
 
@@ -385,6 +393,7 @@ export async function salvarObraPublicar(
 
       salvarObrasLocalmente(novasObrasDoUsuario, userId);
 
+      registrarProximoCapitulo(primeiroCapituloPublicado ? { autorId: userId, obraId, capituloId } : null);
       router.replace("/painel-autor");
       router.refresh();
     } catch (erroDesconhecido) {

@@ -81,7 +81,7 @@ test("carrega a obra remota preservando seleção, filtros e limite", async () =
     ["from", "obras"],
     [
       "select",
-      "id,user_id,status_editorial,status_editorial_versao,titulo,autor,genero,formato,classificacao_indicativa,avisos_conteudo,sinopse,tags,capa_url,capa_nome,arquivo_url,arquivo_nome,arquivo_tipo,arquivo_tamanho,arquivo_categoria,publicado,visualizacoes,slug,link,criada_em,atualizado_em",
+      "id,user_id,status_editorial,status_editorial_versao,titulo,autor,genero,formato,classificacao_indicativa,avisos_conteudo,sinopse,tags,capa_url,capa_nome,arquivo_url,arquivo_nome,arquivo_tipo,arquivo_tamanho,arquivo_categoria,publicado,visualizacoes,slug,link,criada_em,atualizado_em,clima_historia",
     ],
     ["eq", "id", "obra-1"],
     ["eq", "user_id", "usuario-1"],
@@ -169,10 +169,6 @@ test("Editar Obra delega somente a consulta remota da obra principal", () => {
     /const capitulosSupabase = await carregarCapitulosSupabaseEdicaoObra\(\s*obraIdParam,\s*userId,\s*\);/,
   );
   assert.match(source, /\.from\("obras"\)/);
-  assert.match(
-    source,
-    /\.select\(\s*"id,user_id,status_editorial,status_editorial_versao,titulo,autor,genero,formato,classificacao_indicativa,avisos_conteudo,sinopse,tags,capa_url,capa_nome,arquivo_url,arquivo_nome,arquivo_tipo,arquivo_tamanho,arquivo_categoria,publicado,visualizacoes,slug,link,criada_em,atualizado_em",/,
-  );
   assert.match(source, /\.eq\("id", obraId\)/);
   assert.match(source, /\.eq\("user_id", userId\)/);
   assert.match(source, /\.limit\(1\)/);

@@ -11,6 +11,7 @@ import type { HistorietasLanguage } from "../lib/i18n";
 import { useDenunciaSubmitAction } from "./hooks/use-denuncia-submit-action";
 import { useDenunciaModalLifecycle } from "./hooks/use-denuncia-modal-lifecycle";
 import type { MotivoDenuncia, TipoAlvoDenuncia } from "./denuncia-types";
+import { TIPOS_DENUNCIA_PLAGIO } from "./denuncia-types";
 
 export type { MotivoDenuncia, TipoAlvoDenuncia } from "./denuncia-types";
 
@@ -34,7 +35,7 @@ type OpcaoMotivo = {
   valor: MotivoDenuncia;
   titulo: TextoTraduzido;
   descricao: TextoTraduzido;
-  tipos?: TipoAlvoDenuncia[];
+  tipos?: readonly TipoAlvoDenuncia[];
 };
 
 const LIMITE_DESCRICAO = 1200;
@@ -302,7 +303,7 @@ const OPCOES_MOTIVO: OpcaoMotivo[] = [
       en: "Unauthorized use or publication of someone else's content.",
       es: "Uso o publicación no autorizada de contenido ajeno.",
     },
-    tipos: ["obra", "capitulo"],
+    tipos: TIPOS_DENUNCIA_PLAGIO,
   },
   {
     valor: "informacoes_pessoais",

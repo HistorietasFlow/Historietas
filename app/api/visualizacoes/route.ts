@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { normalizarOrigemVisualizacaoObra } from "@/lib/origem-visualizacao-obra";
 import {
   criarChaveProtecao,
   obterIpConfiavel,
@@ -22,6 +23,7 @@ const UUID_VALIDO =
 type CorpoVisualizacao = {
   tipo?: unknown;
   conteudoId?: unknown;
+  origem?: unknown;
 };
 
 function resposta(
@@ -187,11 +189,21 @@ export async function POST(request: NextRequest) {
     const nomeRpc = tipo === "obra"
       ? "registrar_visualizacao_obra"
       : "registrar_visualizacao_capitulo";
+    const origem = tipo === "obra" ? normalizarOrigemVisualizacaoObra(corpo.origem) : null;
     const argumentos = tipo === "obra"
-      ? { p_obra_id: conteudoId, p_chave_visitante: chaveVisitante }
+      ? { p_obra_id: conteudoId, p_chave_visitante: chaveVisitante, ...(origem ? { p_origem: origem } : {}) }
       : { p_capitulo_id: conteudoId, p_chave_visitante: chaveVisitante };
-    const { data, error } = await admin.rpc(nomeRpc, argumentos);
+    let resultado = await admin.rpc(nomeRpc, argumentos);
 
+    // Durante a implantação, o PostgREST pode ainda conhecer só a assinatura anterior.
+    if (origem && resultado.error?.code === "PGRST202") {
+      resultado = await admin.rpc("registrar_visualizacao_obra", {
+        p_obra_id: conteudoId,
+        p_chave_visitante: chaveVisitante,
+      });
+    }
+
+    const { data, error } = resultado;
     if (error) {
       throw new Error(error.message);
     }

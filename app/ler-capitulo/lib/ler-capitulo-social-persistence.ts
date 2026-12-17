@@ -43,8 +43,8 @@ export async function marcarNotificacaoCapituloComoLidaSupabase(
   }
 }
 
-export function criarRegistrarNotificacaoInteracaoCapituloSupabase(
-  criarHrefLeituraCapituloLeitor: (obra: Pick<ObraLocal, "id" | "slug" | "titulo" | "publicado" | "capitulos">, capituloId: string) => string
+export function criarRegistrarNotificacaoInteracaoCapituloSupabase<TObra extends Pick<ObraLocal, "id">>(
+  criarHrefLeituraCapituloLeitor: (obra: TObra, capituloId: string) => string
 ) {
   return async function registrarNotificacaoInteracaoCapituloSupabase({
     tipo,
@@ -57,8 +57,8 @@ export function criarRegistrarNotificacaoInteracaoCapituloSupabase(
     usuarioIdEsperado,
   }: {
     tipo: TipoNotificacaoInteracaoCapitulo;
-    obra: ObraLocal | null;
-    capitulo: CapituloLocal | null;
+    obra: TObra | null;
+    capitulo: Pick<CapituloLocal, "id"> | null;
     comentarioId?: string;
     titulo: string;
     mensagem: string;

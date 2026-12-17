@@ -2,6 +2,7 @@ import { supabase } from "./supabase/client";
 import { normalizarTagCatalogo } from "./catalogo-tag";
 import { normalizarGeneroExcluido } from "./catalogo-genero";
 import { normalizarNotaMinimaCatalogo } from "./catalogo-nota-minima";
+import { normalizarClimaHistoria } from "./climaHistoria";
 import { filtroStatusEditorial } from "./statusEditorial";
 import { lerIntervaloPalavras } from "./catalogo-palavras";
 
@@ -39,6 +40,7 @@ export type ConsultaCatalogo = Readonly<{
   tagExcluida?: string;
   generoExcluido?: string;
   statusEditorial?: string;
+  clima?: string;
   notaMinima?: number | null;
   palavrasMinimas?: number | null;
   palavrasMaximas?: number | null;
@@ -116,6 +118,7 @@ export async function listarPaginaCatalogo(
   const tagExcluida = normalizarTagCatalogo(consulta.tagExcluida);
   const generoExcluido = normalizarGeneroExcluido(consulta.generoExcluido);
   const statusEditorial = filtroStatusEditorial(consulta.statusEditorial);
+  const clima = normalizarClimaHistoria(consulta.clima);
   const notaMinima = normalizarNotaMinimaCatalogo(consulta.notaMinima);
   const parametros = {
     p_busca: consulta.busca?.trim() || "",
@@ -129,10 +132,11 @@ export async function listarPaginaCatalogo(
     p_cursor_data: cursor?.data,
     p_cursor_id: cursor?.id,
   };
-  const { data, error } = await supabase.rpc("listar_obras_catalogo", palavrasMinimas !== null || palavrasMaximas !== null ? {
+  const { data, error } = await supabase.rpc("listar_obras_catalogo", clima || palavrasMinimas !== null || palavrasMaximas !== null ? {
     ...parametros, p_tag: tag, p_nota_minima: notaMinima, p_tag_excluida: tagExcluida,
     p_genero_excluido: generoExcluido, p_status_editorial: statusEditorial,
     p_palavras_minimas: palavrasMinimas, p_palavras_maximas: palavrasMaximas,
+    ...(clima ? { p_clima_historia: clima } : {}),
     p_cursor_valor: cursor?.valor ?? null,
     p_cursor_data: cursor?.data ?? null,
     p_cursor_id: cursor?.id ?? null,

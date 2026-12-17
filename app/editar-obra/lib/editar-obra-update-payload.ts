@@ -1,3 +1,5 @@
+import type { ClimaHistoria } from "../../../lib/climaHistoria";
+
 type ArquivoObraAtualizacao = {
   nome: string;
   tipo: string;
@@ -10,6 +12,7 @@ type CriarPayloadAtualizacaoObraParams = {
   tituloFinal: string;
   autorFinal: string;
   generoFinalSalvo: string;
+  climaHistoria?: ClimaHistoria | null;
   formatoFinalSalvo: string;
   classificacaoFinal: string;
   avisosConteudoFinal: string[];
@@ -25,6 +28,7 @@ export function criarPayloadAtualizacaoObra({
   tituloFinal,
   autorFinal,
   generoFinalSalvo,
+  climaHistoria,
   formatoFinalSalvo,
   classificacaoFinal,
   avisosConteudoFinal,
@@ -39,6 +43,7 @@ export function criarPayloadAtualizacaoObra({
     titulo: tituloFinal,
     autor: autorFinal,
     genero: generoFinalSalvo,
+    ...(climaHistoria !== undefined ? { clima_historia: climaHistoria } : {}),
     formato: formatoFinalSalvo,
     classificacao_indicativa: classificacaoFinal,
     avisos_conteudo: avisosConteudoFinal,

@@ -25,15 +25,22 @@ export default function HomeHeroCarouselDots({
           onClick={() => onSelect(index)}
           aria-label={`Mostrar ${obra.titulo}`}
           style={
-            index === activeIndex
-              ? isDesktop
+            isDesktop
+              ? index === activeIndex
                 ? desktopHeroDotActiveStyle
-                : mobileHeroDotActiveStyle
-              : isDesktop
-                ? desktopHeroDotStyle
-                : mobileHeroDotStyle
+                : desktopHeroDotStyle
+              : index === activeIndex
+                ? mobileHeroButtonActiveStyle
+                : mobileHeroButtonStyle
           }
-        />
+        >
+          {!isDesktop && (
+            <span
+              aria-hidden="true"
+              style={index === activeIndex ? mobileHeroDotActiveStyle : mobileHeroDotStyle}
+            />
+          )}
+        </button>
       ))}
     </div>
   );
@@ -91,6 +98,23 @@ const mobileHeroDotsStyle: CSSProperties = {
   marginTop: 0,
   marginLeft: 0,
   gap: "6px",
+};
+
+const mobileHeroButtonStyle: CSSProperties = {
+  display: "grid",
+  placeItems: "center",
+  flexShrink: 0,
+  width: "24px",
+  height: "24px",
+  border: 0,
+  padding: 0,
+  background: "transparent",
+  cursor: "pointer",
+};
+
+const mobileHeroButtonActiveStyle: CSSProperties = {
+  ...mobileHeroButtonStyle,
+  width: "34px",
 };
 
 const mobileHeroDotStyle: CSSProperties = {

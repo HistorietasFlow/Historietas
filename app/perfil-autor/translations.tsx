@@ -673,6 +673,10 @@ const PERFIL_AUTOR_UI_TRANSLATIONS: Record<
     "en": "All",
     "es": "Todos"
   },
+  "Formatos da Biblioteca": {
+    "en": "Library formats",
+    "es": "Formatos de la biblioteca"
+  },
   "Primeiros leitores": {
     "en": "First readers",
     "es": "Primeros lectores"

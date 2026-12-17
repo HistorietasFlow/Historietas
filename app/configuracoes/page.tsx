@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { historietasThemeCss } from "../../lib/historietasTheme";
+import { passkeysHabilitadas } from "../../lib/supabase/client";
 import { ConfiguracoesPageContent } from "./components/configuracoes-page-content";
 import { ConfiguracoesPageLoadingState } from "./components/configuracoes-page-loading-state";
 import { ConfiguracoesPageOverlays } from "./components/configuracoes-page-overlays";
+import { ConfiguracoesPasskeys } from "./components/configuracoes-passkeys";
 import { useConfiguracoesActionMessage } from "./hooks/use-configuracoes-action-message";
 import { useConfiguracoesAccessOrchestration } from "./hooks/use-configuracoes-access-orchestration";
 import { useConfiguracoesAccountActionHandlers } from "./hooks/use-configuracoes-account-action-handlers";
@@ -278,6 +280,16 @@ export default function ConfiguracoesPage() {
         onLimparErroUsername={onLimparErroUsername}
         onSalvar={salvar}
         onAbrirSeguranca={abrirSeguranca}
+        passkeys={passkeysHabilitadas && usuarioIdLogado &&
+          deveMostrar("passkey", "chaves de acesso", "segurança", "conta") ? (
+            <ConfiguracoesPasskeys
+              key={usuarioIdLogado}
+              usuarioId={usuarioIdLogado}
+              identidadeContaRef={identidadeContaRef}
+              traduzirTexto={t}
+              onSairDaConta={sairDaConta}
+            />
+          ) : undefined}
         onAlternarPerfilPrivado={alternarPerfilPrivado}
         onAlternarAprovacaoNovosSeguidores={alternarAprovacaoNovosSeguidores}
         onCarregarUsuariosBloqueados={carregarUsuariosBloqueados}

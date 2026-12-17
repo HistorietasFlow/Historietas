@@ -66,7 +66,28 @@ test("agrupamento preserva os oito tipos, ordem, IDs e imutabilidade", () => {
   assert.deepEqual(denuncias, antes);
 });
 
-test("Admin Comunidade delega somente o agrupamento de IDs de alvos", () => {
+test("grupos de denúncias preservam a ordem e distinguem tipos e IDs", () => {
+  const denuncias = [
+    { id: "a", alvoTipo: "comentario", alvoId: "1", alvoAutorId: "autor", status: "pendente" },
+    { id: "b", alvoTipo: "comentario", alvoId: "2", alvoAutorId: "autor", status: "pendente" },
+    { id: "c", alvoTipo: "comentario", alvoId: "1", alvoAutorId: "autor", status: "resolvida" },
+    { id: "d", alvoTipo: "comentario_obra", alvoId: "1", alvoAutorId: "autor", status: "pendente" },
+    { id: "e", alvoTipo: "comentario", alvoId: "", alvoAutorId: "autor", status: "pendente" },
+    { id: "f", alvoTipo: "comentario", alvoId: "", alvoAutorId: "autor", status: "pendente" },
+  ];
+  const antes = structuredClone(denuncias);
+
+  assert.deepEqual(utils.agruparDenunciasPorAlvo(denuncias), [
+    { chave: "comentario:1", denuncias: [denuncias[0], denuncias[2]] },
+    { chave: "comentario:2", denuncias: [denuncias[1]] },
+    { chave: "comentario_obra:1", denuncias: [denuncias[3]] },
+    { chave: "denuncia:e", denuncias: [denuncias[4]] },
+    { chave: "denuncia:f", denuncias: [denuncias[5]] },
+  ]);
+  assert.deepEqual(denuncias, antes);
+});
+
+test("Admin Comunidade mantém o agrupamento de IDs no carregador", () => {
   assert.doesNotMatch(page, /const idsPorTipo/);
   assert.doesNotMatch(page, /agruparIdsAlvosDenunciados\(/);
   assert.match(contextoLoader, /from "\.\.\/lib\/admin-comunidade-target-id-utils"/);

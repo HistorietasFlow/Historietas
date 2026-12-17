@@ -188,6 +188,7 @@ export function filtrarObrasExplorar({
   tagExcluida = "",
   generoExcluido = "",
   statusEditorial = "",
+  clima = "",
 }: {
   obrasBaseFiltradas: ObraLocal[];
   categoriaSelecionada: string;
@@ -198,6 +199,7 @@ export function filtrarObrasExplorar({
   tagExcluida?: string;
   generoExcluido?: string;
   statusEditorial?: string;
+  clima?: string;
 }) {
     return obrasBaseFiltradas.filter((obra) => {
       const passaCategoria = categoriaSelecionada
@@ -230,6 +232,7 @@ export function filtrarObrasExplorar({
       return passaCategoria && passaBusca && passaNota && passaExclusao &&
         (!palavrasAtivas || Boolean(obraIdsBuscaRemota?.includes(obra.id))) &&
         (!statusEditorial || Boolean(obraIdsBuscaRemota?.includes(obra.id))) &&
+        (!clima || Boolean(obraIdsBuscaRemota?.includes(obra.id))) &&
         (!generoExcluido || Boolean(obraIdsBuscaRemota?.includes(obra.id)));
     });
 }

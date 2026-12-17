@@ -5,6 +5,25 @@ type DenunciaComAlvo = {
   alvoId: string;
 };
 
+export function chaveAlvoDenuncia({ alvoTipo, alvoId }: DenunciaComAlvo) {
+  return `${alvoTipo}:${alvoId}`;
+}
+
+export function agruparDenunciasPorAlvo<T extends DenunciaComAlvo & { id: string }>(
+  denuncias: readonly T[],
+) {
+  const grupos = new Map<string, T[]>();
+
+  for (const denuncia of denuncias) {
+    const chave = denuncia.alvoId ? chaveAlvoDenuncia(denuncia) : `denuncia:${denuncia.id}`;
+    const grupo = grupos.get(chave);
+    if (grupo) grupo.push(denuncia);
+    else grupos.set(chave, [denuncia]);
+  }
+
+  return Array.from(grupos, ([chave, denuncias]) => ({ chave, denuncias }));
+}
+
 export function agruparIdsAlvosDenunciados(
   denunciasMapeadas: readonly DenunciaComAlvo[]
 ) {

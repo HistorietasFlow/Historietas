@@ -3,6 +3,7 @@
 import HistorietasLogoMark from "./HistorietasLogoMark";
 import Link from "next/link";
 import type { Dispatch, SetStateAction } from "react";
+import { downloadsAtivos } from "../lib/downloads-piloto";
 import {
   desktopActiveLinkStyle,
   desktopHeaderActionsStyle,
@@ -90,6 +91,11 @@ export default function HomeHeader({
               Seguindo
             </Link>
 
+            {downloadsAtivos && (
+              <a href="/downloads" className="historietas-home-desktop-link" style={desktopLinkStyle}>
+                Downloads
+              </a>
+            )}
           </div>
 
           <div style={desktopInlineSearchAreaStyle}>

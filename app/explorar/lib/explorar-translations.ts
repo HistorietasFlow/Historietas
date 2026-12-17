@@ -7,6 +7,12 @@ type ExplorarTranslationEntry = {
 };
 
 const EXPLORAR_UI_TRANSLATIONS: Record<string, ExplorarTranslationEntry> = {
+  "Ler o começo": { en: "Read the opening", es: "Leer el comienzo" },
+  "Fechar prévia": { en: "Close preview", es: "Cerrar vista previa" },
+  "Carregando trecho…": { en: "Loading excerpt…", es: "Cargando fragmento…" },
+  "Prévia indisponível.": { en: "Preview unavailable.", es: "Vista previa no disponible." },
+  "Entre novamente para ler a prévia.": { en: "Sign in again to read the preview.", es: "Vuelve a iniciar sesión para leer la vista previa." },
+  "Não foi possível carregar a prévia. Tente novamente.": { en: "Couldn’t load the preview. Try again.", es: "No se pudo cargar la vista previa. Inténtalo de nuevo." },
   "Carregando": { en: "Loading", es: "Cargando" },
   "Carregar mais": { en: "Load more", es: "Cargar más" },
   "Tentar novamente": { en: "Try again", es: "Intentar de nuevo" },
@@ -32,6 +38,7 @@ const EXPLORAR_UI_TRANSLATIONS: Record<string, ExplorarTranslationEntry> = {
   "Filtros": { en: "Filters", es: "Filtros" },
   "Filtros selecionados": { en: "Selected filters", es: "Filtros seleccionados" },
   "Remover filtro": { en: "Remove filter", es: "Quitar filtro" },
+  "Gênero": { en: "Genre", es: "Género" },
   "Formato": { en: "Format", es: "Formato" },
   "Tag": { en: "Tag", es: "Etiqueta" },
   "Formato da obra": { en: "Work format", es: "Formato de la obra" },
@@ -45,6 +52,13 @@ const EXPLORAR_UI_TRANSLATIONS: Record<string, ExplorarTranslationEntry> = {
   "Nenhum": { en: "None", es: "Ninguno" },
   "Oculta obras que contenham este gênero, inclusive gêneros compostos.": { en: "Hides works containing this genre, including combined genres.", es: "Oculta obras que contengan este género, incluidos los géneros combinados." },
   "Excluir tag": { en: "Exclude tag", es: "Excluir etiqueta" },
+  "Exclusões salvas": { en: "Saved exclusions", es: "Exclusiones guardadas" },
+  "Nenhuma exclusão salva neste navegador.": { en: "No exclusions saved in this browser.", es: "No hay exclusiones guardadas en este navegador." },
+  "Salvar exclusões": { en: "Save exclusions", es: "Guardar exclusiones" },
+  "Reaplicar exclusões": { en: "Reapply exclusions", es: "Volver a aplicar exclusiones" },
+  "Aplicar ao abrir o Explorar": { en: "Apply when opening Explore", es: "Aplicar al abrir Explorar" },
+  "Apagar exclusões salvas": { en: "Delete saved exclusions", es: "Borrar exclusiones guardadas" },
+  "Não foi possível atualizar as exclusões neste navegador.": { en: "Could not update exclusions in this browser.", es: "No se pudieron actualizar las exclusiones en este navegador." },
   "Oculta obras com esta tag completa. Deixe vazio para não excluir.": { en: "Hides works with this complete tag. Leave empty to exclude nothing.", es: "Oculta obras con esta etiqueta completa. Deja vacío para no excluir." },
   "Informe uma tag completa. Deixe vazio para todas.": { en: "Enter a complete tag. Leave empty for all.", es: "Introduce una etiqueta completa. Deja vacío para todas." },
   "Tudo": { en: "All", es: "Todo" },
@@ -94,6 +108,7 @@ const EXPLORAR_UI_TRANSLATIONS: Record<string, ExplorarTranslationEntry> = {
   "Relevância": { en: "Relevance", es: "Relevancia" },
   "Mais curtidas": { en: "Most liked", es: "Más gustadas" },
   "Mais recentes": { en: "Most recent", es: "Más recientes" },
+  "Curtas e concluídas": { en: "Short and completed", es: "Cortas y finalizadas" },
   "Limpar filtros": { en: "Clear filters", es: "Limpiar filtros" },
   "Entre na sua conta para usar filtros pessoais.": {
     en: "Sign in to use personal filters.",
@@ -290,6 +305,7 @@ const EXPLORAR_UI_TRANSLATIONS: Record<string, ExplorarTranslationEntry> = {
     en: "Authors of real lives",
     es: "Autores de vidas reales",
   },
+  "Novas vozes": { en: "New voices", es: "Nuevas voces" },
   "Novas vozes para descobrir": {
     en: "New voices to discover",
     es: "Nuevas voces por descubrir",

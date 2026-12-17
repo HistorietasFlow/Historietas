@@ -1,3 +1,4 @@
+import { ClimaHistoriaField } from "../../../components/ClimaHistoriaField";
 import { StoryStatusField } from "../../../components/StoryStatusField";
 import type { IntervaloPalavrasTexto } from "../../../lib/catalogo-palavras";
 import { ExplorarWordRangeFilter } from "./explorar-word-range-filter";
@@ -16,6 +17,7 @@ import { ExplorarClearFiltersAction } from "./explorar-clear-filters-action";
 import { ExplorarCollectionFilterOptions } from "./explorar-collection-filter-options";
 import { ExplorarOrderingOptions } from "./explorar-ordering-options";
 import { ExplorarFormatFilterOptions } from "./explorar-format-filter-options";
+import { ExplorarSavedExclusions } from "./explorar-saved-exclusions";
 import type { ModoConteudoExplorar } from "./explorar-section-components";
 
 type ExplorarAdvancedFiltersCompositionProps = {
@@ -27,8 +29,11 @@ type ExplorarAdvancedFiltersCompositionProps = {
   filtroTag: string;
   tagExcluida: string;
   generoExcluido: string;
+  usuarioId: string;
   statusEditorial: string;
   onSelecionarStatusEditorial: (valor: string) => void;
+  clima: string;
+  onSelecionarClima: (valor: string) => void;
   notaMinima: number | null;
   intervaloPalavras: IntervaloPalavrasTexto;
   onAplicarPalavras: (intervalo: IntervaloPalavrasTexto) => void;
@@ -44,6 +49,7 @@ type ExplorarAdvancedFiltersCompositionProps = {
   onSelecionarTag: (tag: string) => void;
   onSelecionarGeneroExcluido: (genero: string) => void;
   onSelecionarTagExcluida: (tag: string) => void;
+  onReaplicarExclusoes: (genero: string, tag: string) => void;
   onSelecionarNotaMinima: (valor: string) => void;
   onSelecionarClassificacao: (filtro: string) => void;
   onConfirmouIdadeChange: (confirmou: boolean) => void;
@@ -62,8 +68,11 @@ export default function ExplorarAdvancedFiltersComposition({
   filtroTag,
   tagExcluida,
   generoExcluido,
+  usuarioId,
   statusEditorial,
   onSelecionarStatusEditorial,
+  clima,
+  onSelecionarClima,
   notaMinima,
   intervaloPalavras,
   onAplicarPalavras,
@@ -79,6 +88,7 @@ export default function ExplorarAdvancedFiltersComposition({
   onSelecionarTag,
   onSelecionarTagExcluida,
   onSelecionarGeneroExcluido,
+  onReaplicarExclusoes,
   onSelecionarNotaMinima,
   onSelecionarClassificacao,
   onConfirmouIdadeChange,
@@ -123,6 +133,8 @@ export default function ExplorarAdvancedFiltersComposition({
         <>
           {modoConteudo === "obras" && <StoryStatusField id="explorar-status-editorial" idioma={language}
             value={statusEditorial} onChange={onSelecionarStatusEditorial} filtro />}
+          {modoConteudo === "obras" && <ClimaHistoriaField id="explorar-clima" idioma={language}
+            value={clima} onChange={onSelecionarClima} filtro />}
           {modoConteudo === "obras" && <ExplorarWordRangeFilter
             intervalo={intervaloPalavras} language={language} onAplicar={onAplicarPalavras} />}
           <ExplorarFormatFilterOptions
@@ -185,6 +197,17 @@ export default function ExplorarAdvancedFiltersComposition({
                 {traduzirTextoExplorar("Oculta obras que contenham este gênero, inclusive gêneros compostos.", language)}
               </span>
             </label>
+          )}
+
+          {modoConteudo === "obras" && usuarioId && (
+            <ExplorarSavedExclusions
+              key={usuarioId}
+              usuarioId={usuarioId}
+              language={language}
+              generoExcluido={generoExcluido}
+              tagExcluida={tagExcluida}
+              onReaplicar={onReaplicarExclusoes}
+            />
           )}
 
           {modoConteudo === "obras" && (

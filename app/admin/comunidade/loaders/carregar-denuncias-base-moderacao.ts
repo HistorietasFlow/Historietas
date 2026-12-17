@@ -26,13 +26,18 @@ export type DenunciaComunidade = {
   atualizadoEm: string;
 };
 
-export async function buscarDenunciasBaseModeracao() {
-  const { data: denunciasResposta, error: denunciasErro } = await supabase
+export async function buscarDenunciasBaseModeracao(pendenciasMaisAntigas = false) {
+  const consulta = supabase
     .from("comunidade_denuncias")
     .select(
       "id, alvo_tipo, alvo_id, alvo_autor_id, denunciante_id, motivo, detalhe, status, arquivada, observacao_admin, analisado_por, analisado_em, criado_em, atualizado_em"
-    )
-    .order("criado_em", { ascending: false })
+    );
+  const denuncias = pendenciasMaisAntigas
+    ? consulta.eq("status", "pendente").eq("arquivada", false)
+    : consulta;
+  const { data: denunciasResposta, error: denunciasErro } = await denuncias
+    .order("criado_em", { ascending: pendenciasMaisAntigas })
+    .order("id", { ascending: pendenciasMaisAntigas })
     .limit(200);
 
   if (denunciasErro) {

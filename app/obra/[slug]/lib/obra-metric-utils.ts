@@ -1,4 +1,5 @@
 import { idObraSupabaseValido, obterNumeroSeguro } from "../../../../lib/utils";
+import { consumirOrigemVisualizacaoObra } from "../../../../lib/origem-visualizacao-obra";
 
 export async function incrementarVisualizacaoObraPublicaSupabase(
   obraId: string
@@ -10,6 +11,7 @@ export async function incrementarVisualizacaoObraPublicaSupabase(
   }
 
   try {
+    const origem = consumirOrigemVisualizacaoObra();
     const response = await fetch("/api/visualizacoes", {
       method: "POST",
       credentials: "same-origin",
@@ -17,6 +19,7 @@ export async function incrementarVisualizacaoObraPublicaSupabase(
       body: JSON.stringify({
         tipo: "obra",
         conteudoId: obraIdLimpo,
+        origem,
       }),
     });
     const data = (await response.json().catch(() => null)) as

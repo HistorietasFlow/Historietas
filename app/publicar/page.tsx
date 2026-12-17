@@ -44,6 +44,8 @@ export default function PublicarPage() {
     alternarAvisoConteudo18,
     statusEditorial,
     setStatusEditorial,
+    climaHistoria,
+    setClimaHistoria,
     anexarArquivoCompleto,
     arquivoCapituloErro,
     arquivoCapituloMinutos,
@@ -135,6 +137,8 @@ export default function PublicarPage() {
           <PublicarPublicationForm
             statusEditorial={statusEditorial}
             onStatusEditorialChange={setStatusEditorial}
+            climaHistoria={climaHistoria}
+            onClimaHistoriaChange={setClimaHistoria}
             arquivoCapituloErro={arquivoCapituloErro}
             arquivoCapituloMinutos={arquivoCapituloMinutos}
             arquivoCapituloNome={arquivoCapituloNome}

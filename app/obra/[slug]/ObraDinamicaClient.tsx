@@ -45,7 +45,7 @@ import { obterClassificacaoIndicativaCompactaObra, obterContextoAutorObra, obter
 import { criarLinkComunidadeObra, criarLinkPerfilAutor } from "./lib/obra-navigation-utils";
 import { ObraDinamicaLanguageBridge } from "./components/obra-dinamica-language-bridge";
 import { capaObraPodeSerOtimizada, obterIniciaisCapaObra } from "./lib/obra-cover-utils";
-import { obterAcaoLeituraPrincipalObra, obterCapitulosObraPublica, obterIndicadorConteudoObraPublica, obterObraDisponivelExibida, obterTextoDisponibilidadeCapitulosObra, type CapituloDinamico } from "./lib/obra-reading-utils";
+import { obterCapitulosObraPublica, obterIndicadorConteudoObraPublica, obterObraDisponivelExibida, obterTextoDisponibilidadeCapitulosObra, type CapituloDinamico } from "./lib/obra-reading-utils";
 import { criarEstruturaComentariosObra, obterObraIdComentarios, type ComentarioObraPublico, type RespostaComentarioObra } from "./lib/obra-comment-utils";
 import { copiarLinkComFallback } from "./lib/obra-share-utils";
 import { obraPageCss } from "./lib/obra-page-css";
@@ -67,9 +67,10 @@ import ObraCommunitySection from "./components/obra-community-section";
 import ObraStatsGrid from "./components/obra-stats-grid";
 import ObraSynopsisSection from "./components/obra-synopsis-section";
 import ObraChaptersSection from "./components/obra-chapters-section";
+import ObraChapterCommentsPanel from "./components/obra-chapter-comments-panel";
+import { useObraChapterCommentCounts } from "./hooks/use-obra-chapter-comment-counts";
 import ArquivoObraPublico from "./components/arquivo-obra-publico";
 import ObraRatingSummary from "./components/obra-rating-summary";
-import { textosStatusEditorial } from "../../../lib/statusEditorial";
 import ObraHeroHeader from "./components/obra-hero-header";
 import ObraHeroCover from "./components/obra-hero-cover";
 import ObraHeroMetaBar from "./components/obra-hero-meta-bar";
@@ -81,7 +82,10 @@ const FOLLOWED_WORKS_STORAGE_KEY = "historietas-obras-seguidas";
 const LIKED_WORKS_STORAGE_KEY = "historietas-obras-curtidas";
 const FAVORITES_STORAGE_KEY = "historietas-obras-favoritas";
 const COMPLETED_STORAGE_KEY = "historietas-obras-concluidas";
-export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?: SnapshotObraPublica } = {}) {
+export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }: {
+  snapshotInicial?: SnapshotObraPublica;
+  urlDownloadPiloto?: string;
+} = {}) {
   const router = useRouter();
   const { language } = useHistorietasLanguage();
   const params = useParams<{ slug?: string | string[] }>();
@@ -119,6 +123,7 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
   const [denunciaAlvo, setDenunciaAlvo] =
     useState<AlvoDenunciaObraDinamica | null>(null);
   const [sinopseAberta, setSinopseAberta] = useState(false);
+  const [capituloComentariosId, setCapituloComentariosId] = useState("");
   const [comentariosObra, setComentariosObra] = useState<ComentarioObraPublico[]>([]);
   const [totalComentariosObra, setTotalComentariosObra] = useState(0);
   const [comentariosCarregando, setComentariosCarregando] = useState(false);
@@ -191,6 +196,7 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
 
   const limparEstadoContaAnterior = useCallback(() => {
     fecharInteracoesAnterioresRef.current();
+    setCapituloComentariosId("");
     setObrasLocais([]);
     setCarregandoObras(true);
     setObraSeguida(false);
@@ -209,7 +215,7 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
     resetarRespostasVisiveis();
     setMensagemAcao("");
     invalidarAvaliacaoObraRef.current();
-  }, [resetarRespostasVisiveis]);
+  }, [resetarRespostasVisiveis, setCapituloComentariosId]);
 
   useEffect(() => {
     if (!mensagemAcao) {
@@ -261,7 +267,7 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
   );
   const publica = useObraPublicSnapshot({ inicial: snapshotInicial, autenticacaoCarregada,
     usuarioIdLogado, identidadeRef: identidadeAutenticadaObraRef, versaoIdentidade,
-    onIndisponivel: () => { fecharComentariosObra(); fecharAcoesObra(); resetarPainelClassificacaoObra(); } });
+    onIndisponivel: () => { fecharComentariosObra(); fecharAcoesObra(); resetarPainelClassificacaoObra(); setCapituloComentariosId(""); } });
   const obra = snapshotInicial ? publica.obra : obraLegada;
   const obraLeitura = snapshotInicial ? publica.leitura : obra;
   // Estado privado não é inicializado com a identidade anônima do SSR.
@@ -316,6 +322,14 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
     () => obterCapitulosObraPublica(obraLeitura),
     [obraLeitura]
   );
+
+  const comentariosCapitulosDisponiveis = statusAcesso18 === "permitido" &&
+    autenticacaoCarregada && Boolean(obraInteracoes);
+  const { contagens: contagensCapitulos, atualizarContagens: atualizarContagensCapitulos } =
+    useObraChapterCommentCounts(obra?.id || "", capitulosDaObra, versaoIdentidade, comentariosCapitulosDisponiveis);
+  const capituloComentarios = comentariosCapitulosDisponiveis && !comentariosAbertos
+    ? capitulosDaObra.find(capitulo => capitulo.disponivel && capitulo.id === capituloComentariosId)
+    : undefined;
 
   const {
     icone: indicadorConteudoIcone,
@@ -538,8 +552,6 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
     }
   }
 
-  const acaoLeituraPrincipal = obterAcaoLeituraPrincipalObra(obraLeitura);
-
   const resumoAvaliacaoCabecalho = (
     <ObraRatingSummary
       media={avaliacaoObra.media}
@@ -760,9 +772,6 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
 
   const classificacaoIndicativaCompacta =
     obterClassificacaoIndicativaCompactaObra(obra.classificacaoIndicativa);
-  const ariaLabelCapaObra = acaoLeituraPrincipal.capituloPrincipal
-    ? `${acaoLeituraPrincipal.rotulo}: ${obra.titulo}`
-    : `Abrir ${obra.titulo}`;
 
   return (
     <>
@@ -795,8 +804,6 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
           <div style={isDesktop ? desktopHeroContentStyle : heroContentStyle} data-obra-responsive="hero-content">
             <ObraHeroCover
               isDesktop={isDesktop}
-              href={acaoLeituraPrincipal.hrefPrincipal}
-              ariaLabel={ariaLabelCapaObra}
               capa={obra.capa}
               capaOtimizada={capaObraPodeSerOtimizada(obra.capa)}
               iniciais={obterIniciaisCapaObra(obra.titulo)}
@@ -821,13 +828,6 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
                 sinopse={obra.sinopse}
               />
 
-              {snapshotInicial && publica.pronta && obra.statusEditorial !== undefined && (
-                <p data-historietas-i18n-ignore="true" style={{ fontSize: 13, overflowWrap: "anywhere" }}>
-                  {textosStatusEditorial(language).label}: {obra.statusEditorial === null
-                    ? textosStatusEditorial(language).indefinido : textosStatusEditorial(language)[obra.statusEditorial]}
-                </p>
-              )}
-
               <ObraHeroMetaBar
                 isDesktop={isDesktop}
                 autorNome={autorObraNome}
@@ -840,9 +840,6 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
 
               <ObraHeroActions
                 isDesktop={isDesktop}
-                leituraHref={acaoLeituraPrincipal.hrefCta}
-                leituraRotulo={acaoLeituraPrincipal.rotulo}
-                leituraAriaLabel={`${acaoLeituraPrincipal.rotulo}: ${obra.titulo}`}
                 seguindo={obraSeguida}
                 acoesAbertas={acoesObraAbertas}
                 onAlternarSeguir={alternarSeguirObra}
@@ -852,6 +849,11 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
           </div>
 
         </section>
+        {urlDownloadPiloto && publica.pronta && (
+          <a href={urlDownloadPiloto} style={{ color: "inherit", textUnderlineOffset: 4 }}>
+            Baixar para ler offline
+          </a>
+        )}
 
         {acoesObraAbertas && (
           <ObraActionsSheet
@@ -938,6 +940,10 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
             <ObraChaptersSection
               isDesktop={isDesktop}
               capitulos={capitulosDaObra}
+              language={language}
+              contagens={contagensCapitulos}
+              comentariosDisponiveis={comentariosCapitulosDisponiveis}
+              onAbrirComentarios={setCapituloComentariosId}
               textoDisponibilidade={obterTextoDisponibilidadeCapitulosObra(
                 capitulosDaObra.length,
                 obraDisponivel,
@@ -963,6 +969,17 @@ export default function ObraDinamicaPage({ snapshotInicial }: { snapshotInicial?
       </main>
 
       {painelComentariosObra}
+      {capituloComentarios && obra ? (
+        <ObraChapterCommentsPanel
+          key={`${obra.id}:${capituloComentarios.id}:${versaoIdentidade}`}
+          obra={obra} capitulo={capituloComentarios}
+          usuarioId={usuarioIdLogado} versaoIdentidade={versaoIdentidade}
+          identidadeRef={identidadeAutenticadaObraRef} perfilUsuario={perfilUsuarioLogado}
+          language={language} isDesktop={isDesktop}
+          onFechar={() => setCapituloComentariosId("")}
+          onQuantidadeAlterada={atualizarContagensCapitulos}
+        />
+      ) : null}
       {painelClassificacao}
 
       <DenunciaModal

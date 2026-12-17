@@ -16,6 +16,8 @@ export type LoginTranslationKey =
   | "wait"
   | "create"
   | "signIn"
+  | "signInWithPasskey"
+  | "passkeyFailure"
   | "helperText"
   | "emailRequired"
   | "passwordMin"
@@ -74,6 +76,8 @@ export const LOGIN_TRANSLATIONS: Record<
     wait: "Aguarde...",
     create: "CRIAR",
     signIn: "ENTRAR",
+    signInWithPasskey: "Entrar com chave de acesso",
+    passkeyFailure: "Não foi possível entrar com a chave de acesso. Tente novamente ou use seu e-mail e senha.",
     helperText:
       "Use seu e-mail e senha para acessar sua conta. Ao criar uma conta, confira os dados antes de continuar.",
     emailRequired: "Digite seu e-mail.",
@@ -141,6 +145,8 @@ export const LOGIN_TRANSLATIONS: Record<
     wait: "Please wait...",
     create: "CREATE",
     signIn: "SIGN IN",
+    signInWithPasskey: "Sign in with a passkey",
+    passkeyFailure: "Could not sign in with a passkey. Try again or use your email and password.",
     helperText:
       "Use your email and password to access your account. When creating an account, check your details before continuing.",
     emailRequired: "Enter your email address.",
@@ -207,6 +213,8 @@ export const LOGIN_TRANSLATIONS: Record<
     wait: "Espera...",
     create: "CREAR",
     signIn: "ENTRAR",
+    signInWithPasskey: "Entrar con clave de acceso",
+    passkeyFailure: "No se pudo iniciar sesión con la clave de acceso. Inténtalo de nuevo o usa tu correo y contraseña.",
     helperText:
       "Usa tu correo y contraseña para acceder a tu cuenta. Al crear una cuenta, revisa tus datos antes de continuar.",
     emailRequired: "Escribe tu correo electrónico.",

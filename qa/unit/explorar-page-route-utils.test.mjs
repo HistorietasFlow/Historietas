@@ -59,6 +59,7 @@ async function carregarModuloRota() {
     modulo,
     modulo.exports,
     (specifier) => {
+      if (specifier === "../../../lib/climaHistoria") return loadApplicationModule("lib/climaHistoria.ts");
       if (specifier === "../../../lib/statusEditorial") return loadApplicationModule("lib/statusEditorial.ts");
       if (specifier === "../../../lib/catalogo-palavras") return loadApplicationModule("lib/catalogo-palavras.ts");
       if (specifier === "../../../lib/catalogo-genero") return generoModulo.exports;
@@ -285,4 +286,14 @@ test("gênero excluído é compartilhável, normaliza aliases e não entra no mo
   assert.equal(ler("?generoExcluido=desconhecido").generoExcluido, undefined);
   assert.equal(ler("?tipo=autores&generoExcluido=Romance").generoExcluido, undefined);
   assert.doesNotMatch(url({ ...filtros, modoConteudo: "autores" }), /generoExcluido/);
+});
+
+test("clima compartilhado combina com gênero e só vale na aba Obras", async () => {
+  const { lerFiltrosCompartilhaveisExplorar: ler, criarUrlExplorar: url } = await carregarModuloRota();
+  const filtros = ler("?categoria=Fantasia&clima=leve&tag=aventura");
+  assert.equal(filtros.clima, "leve");
+  assert.equal(url(filtros), "/explorar?categoria=Fantasia&tag=aventura&clima=leve");
+  assert.equal(url({ ...filtros, clima: "" }), "/explorar?categoria=Fantasia&tag=aventura");
+  assert.equal(ler("?tipo=autores&clima=leve").clima, undefined);
+  assert.equal(ler("?clima=desconhecido").clima, undefined);
 });

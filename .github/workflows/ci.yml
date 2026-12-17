@@ -25,6 +25,10 @@ env:
   SENTRY_DSN: ""
 
 jobs:
+  previa_explorar_integrada:
+    name: Previa do Explorar - Vault, proxy e interface locais
+    uses: ./.github/workflows/previa-explorar-qa.yml
+
   ranking_rls_global:
     name: Ranking Geral - equivalencia RLS obrigatoria
     uses: ./.github/workflows/ranking-geral-nucleo-paginado-qa.yml
@@ -102,6 +106,7 @@ jobs:
           fi
 
       - name: Baixar o código
+        id: checkout_tests
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -226,6 +231,18 @@ jobs:
       - name: Executar testes de banco com pgTAP
         run: supabase test db
 
+      - name: Validar reversão da consulta de sinais de leitura
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase status -o env | node qa/integration/recomendacoes-sinais-rollback.test.mjs
+
+      - name: Validar segurança e reversão da prévia no Supabase descartável
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase status -o env | node qa/integration/previa-abertura-local.test.mjs
+
       - name: Validar agendamento e executor privado pela Data API local
         run: npm run test:chapter-scheduling:integration
 
@@ -277,7 +294,7 @@ jobs:
 
       - name: Classificar diagnóstico seguro do Playwright
         id: playwright_diagnostics
-        if: ${{ always() }}
+        if: ${{ always() && steps.checkout_tests.outcome == 'success' }}
         run: node qa/scripts/collect-playwright-diagnostics.mjs
 
       - name: Instalar Lighthouse CI

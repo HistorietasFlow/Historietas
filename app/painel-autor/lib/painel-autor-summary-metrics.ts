@@ -1,7 +1,32 @@
+import type { MetricasObra } from "../../../lib/metricas";
 import {
   obraPublicadaComConteudoPainel,
   obraRascunhoOuSemConteudoPainel,
 } from "./painel-autor-work-status-utils";
+
+export type ResumoAudienciaPainel = MetricasObra["contadoresConfirmados"];
+
+export function obterResumoAudienciaPainel(
+  idsPublicados: readonly string[],
+  metricasPorObra?: ReadonlyMap<string, MetricasObra>,
+): ResumoAudienciaPainel {
+  const ids = new Set(idsPublicados);
+
+  function somarContador(campo: keyof ResumoAudienciaPainel) {
+    let total = 0;
+    for (const id of ids) {
+      const contador = metricasPorObra?.get(id)?.contadoresConfirmados?.[campo];
+      if (contador == null) return null;
+      total += contador;
+    }
+    return Number.isSafeInteger(total) ? total : null;
+  }
+
+  return {
+    visualizacoes: somarContador("visualizacoes"),
+    avaliacoes: somarContador("avaliacoes"),
+  };
+}
 
 type CapituloParaResumoPainel = {
   publicado?: boolean;

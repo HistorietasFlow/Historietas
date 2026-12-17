@@ -12,6 +12,8 @@ import {
   erroExigeLimpezaSessaoLocal,
   obterNomesCookiesSessaoSupabase,
 } from "@/lib/supabase/session-recovery.mjs";
+import { reconhecerRotaPrevia } from "@/lib/rota-previa-abertura";
+import { downloadsAtivos } from "@/lib/downloads-piloto";
 import { recusarFonteLocalDinamica } from "@/lib/server/capas/proteger-otimizador";
 
 const rotasProtegidas = [
@@ -261,6 +263,18 @@ function criarCookiesAuthExpirados(request: NextRequest, supabaseUrl: string) {
 
 export async function proxy(request: NextRequest) {
   const pathname = normalizarPathname(request.nextUrl.pathname);
+  if (pathname.startsWith("/downloads-offline/")) {
+    return downloadsAtivos ? NextResponse.next() : new NextResponse(null, { status: 404 });
+  }
+  if (downloadsAtivos && (pathname === "/api/downloads-piloto" ||
+    pathname === "/api/downloads-piloto/permissao" || pathname === "/downloads")) {
+    return NextResponse.next();
+  }
+
+  // Estas rotas validam a credencial original antes de entregar texto ou assinar um arquivo.
+  if (pathname === "/api/arquivos-obras/url" || reconhecerRotaPrevia(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
   if (pathname === "/_next/image") {
     return recusarFonteLocalDinamica(request) ?? criarRespostaContinuar(request);
   }
@@ -353,6 +367,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/downloads-offline/:path*",
     "/_next/image",
     "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|txt|xml|json)$).*)",
   ],

@@ -25,7 +25,8 @@ function preparar(t, inicial = {}) {
   const warn = ambienteOriginal.warn; console.warn = () => {};
   t.after(() => { globalThis.window = antes.window; globalThis.localStorage = antes.localStorage; console.warn = warn; });
   const config = { usuario: "A", obras: new Map([["A", []], ["B", []]]), capitulos: [], falha: false,
-    gates: new Map(), profileGates: new Map(), capitulosFalham: false, metricasCarregadas: true };
+    gates: new Map(), profileGates: new Map(), capitulosFalham: false, metricasCarregadas: true,
+    metricasObras: new Map(), metricasCapitulos: new Map() };
   const slots = []; let posicao, efeito, cleanup, depsEfeito;
   const iguais = (a, b) => a && a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
   const react = {
@@ -51,7 +52,9 @@ function preparar(t, inicial = {}) {
       chamadas.push(["capitulos", id]); if (config.capitulosFalham) return [];
       const lista = structuredClone(config.capitulos); confirmar(lista); return lista;
     } },
-    "../../../lib/metricas": { carregarMetricasConteudos: async () => ({ carregado: config.metricasCarregadas, obras: new Map(), capitulos: new Map() }) },
+    "../../../lib/metricas": { carregarMetricasConteudos: async () => ({
+      carregado: config.metricasCarregadas, obras: config.metricasObras, capitulos: config.metricasCapitulos,
+    }) },
     "./painel-autor-chapter-comments-loader": { carregarComentariosCapitulosUsuarioPainel: async () => new Map() },
   };
   const { usePainelAutorInitialData } = loadApplicationModule("app/painel-autor/hooks/use-painel-autor-initial-data.ts", mocks);
@@ -139,12 +142,24 @@ test("cargas A/B fora de ordem descartam A; falha no storage de B não exibe A",
   const textoA = JSON.stringify([obra("A-local")]);
   const h = preparar(t, { "historietas-obras:A": textoA, "historietas-obras:B": "{inválido" });
   const gate = adiar(); h.config.gates.set("A", gate.promise);
-  h.config.obras.set("A", [remota("A-remota")]); h.render(); await tick();
-  h.config.usuario = "B"; h.config.obras.set("B", [remota("B-remota", "B")]);
+  for (const [conta, total] of [["A", 100], ["B", 2]]) {
+    const id = `${conta}-remota`;
+    h.config.obras.set(conta, [remota(id, conta, { publicado: true })]);
+    h.config.metricasObras.set(id, {
+      visualizacoes: total, avaliacao: { total }, usuario: {},
+      audiencia: { curtidoresUnicos: 0, comentaristasUnicos: 0, salvadoresUnicos: 0 },
+      interacoesDiretas: { seguidores: 0 },
+      contadoresConfirmados: { visualizacoes: total, avaliacoes: total },
+    });
+  }
+  h.render(); await tick();
+  h.config.usuario = "B";
   h.render("B"); await tick();
   assert.deepEqual(h.estado.Obras.map(o => o.id), ["B-remota"]);
+  assert.deepEqual(h.render().resumoAudiencia, { visualizacoes: 2, avaliacoes: 2 });
   const gravacoes = [...h.gravacoes]; gate.resolve(); await tick();
   assert.deepEqual(h.estado.Obras.map(o => o.id), ["B-remota"]);
+  assert.deepEqual(h.render().resumoAudiencia, { visualizacoes: 2, avaliacoes: 2 });
   assert.deepEqual(h.gravacoes, gravacoes);
   assert.equal(h.storage.get("historietas-obras:A"), textoA);
   assert.equal(h.estado.CarregandoDados, false);
@@ -163,8 +178,73 @@ test("capítulos sem confirmação não autorizam regravar cache nem certificar 
   h.config.capitulosFalham = true; h.config.obras.set("A", [remota("local")]);
   h.render(); await tick();
   assert.equal(h.estado.Obras[0].capitulos[0].texto, "texto local");
-  assert.equal(h.render(), undefined);
+  assert.equal(h.render().rascunhosConfirmados, undefined);
   assert.deepEqual(h.gravacoes, []);
+});
+
+test("orientações usam somente métricas confirmadas da conta atual, sem enriquecer o cache de obras", async t => {
+  const h = preparar(t);
+  const metricaObra = {
+    visualizacoes: 42, avaliacao: { total: 3 }, usuario: {},
+    contadoresConfirmados: { visualizacoes: 42, avaliacoes: 3 },
+    audiencia: { curtidoresUnicos: 0, comentaristasUnicos: 0, salvadoresUnicos: 0 },
+    interacoesDiretas: { seguidores: 8 },
+  };
+  h.config.obras.set("A", [
+    remota("publicada", "A", { publicado: true }),
+    remota("rascunho"),
+    remota("terceira", "B", { publicado: true }),
+  ]);
+  for (const id of ["publicada", "rascunho", "terceira"]) h.config.metricasObras.set(id, metricaObra);
+  h.config.capitulos = [
+    { id: "capitulo-publicado", obra_id: "publicada", user_id: "A", titulo: "Abertura", publicado: true },
+    { id: "capitulo-rascunho", obra_id: "publicada", user_id: "A", publicado: false },
+    { id: "capitulo-terceiro", obra_id: "publicada", user_id: "B", publicado: true },
+    { id: "capitulo-sem-metrica", obra_id: "publicada", user_id: "A", titulo: "Travessia", publicado: true },
+  ];
+  h.config.metricasCapitulos.set("capitulo-publicado", { obraId: "publicada", visualizacoes: 0, usuario: {} });
+  h.config.metricasCapitulos.set("capitulo-sem-metrica", { obraId: "terceira", visualizacoes: 90, usuario: {} });
+  h.render(); await tick();
+
+  assert.deepEqual([...h.render().orientacoesPorObra], [["publicada", {
+    visualizacoes: 42, seguidores: 8, avaliacoes: 3,
+    capitulos: [
+      { id: "capitulo-publicado", titulo: "Abertura", visualizacoes: 0 },
+      { id: "capitulo-sem-metrica", titulo: "Travessia", visualizacoes: null },
+    ],
+  }]]);
+  assert.deepEqual(h.render().resumoAudiencia, { visualizacoes: 42, avaliacoes: 3 });
+  const cache = JSON.parse(h.storage.get("historietas-obras:A"));
+  assert.ok(cache.every(obra => !Object.hasOwn(obra, "avaliacoes") && !Object.hasOwn(obra, "orientacoes")));
+  assert.equal(h.render("B").orientacoesPorObra, undefined);
+  assert.equal(h.render("B").resumoAudiencia, undefined);
+  h.config.usuario = "A"; h.config.metricasCarregadas = false;
+  h.render("A"); await tick();
+  assert.equal(h.render("A").orientacoesPorObra.size, 0);
+  assert.deepEqual(h.render("A").resumoAudiencia, { visualizacoes: null, avaliacoes: null });
+});
+
+test("o resumo de audiência distingue campos ausentes de zero sem mudar os contadores legados", async () => {
+  const id = numero => `f1000000-0000-4000-8000-${String(numero).padStart(12, "0")}`;
+  const linhas = [
+    { conteudo_id: id(1), visualizacoes: "0", avaliacoes: 0 },
+    { conteudo_id: id(2), visualizacoes: 8 },
+    { conteudo_id: id(3), visualizacoes: null, avaliacoes: "2" },
+  ];
+  const { carregarMetricasConteudos } = loadApplicationModule("lib/metricas.ts", {
+    "./supabase/client": { supabase: { rpc: async () => ({
+      data: linhas.map(linha => ({ ...linha, contrato_versao: 1, tipo_conteudo: "obra" })),
+    }) } },
+  });
+  const { obterResumoAudienciaPainel } = loadApplicationModule("app/painel-autor/lib/painel-autor-summary-metrics.ts");
+  const { obras } = await carregarMetricasConteudos({ obraIds: linhas.map(linha => linha.conteudo_id) });
+  assert.equal(obras.get(id(2)).avaliacao.total, 0);
+  assert.equal(obras.get(id(3)).visualizacoes, 0);
+  assert.deepEqual(obterResumoAudienciaPainel([], obras), { visualizacoes: 0, avaliacoes: 0 });
+  assert.deepEqual(obterResumoAudienciaPainel([id(1)], obras), { visualizacoes: 0, avaliacoes: 0 });
+  assert.deepEqual(obterResumoAudienciaPainel([id(1), id(2)], obras), { visualizacoes: 8, avaliacoes: null });
+  assert.deepEqual(obterResumoAudienciaPainel([id(1), id(3)], obras), { visualizacoes: null, avaliacoes: 2 });
+  assert.deepEqual(obterResumoAudienciaPainel([id(4)], obras), { visualizacoes: null, avaliacoes: null });
 });
 
 test("IDs distintos com mesmo slug não substituem obras ou cruzam rascunhos", async t => {

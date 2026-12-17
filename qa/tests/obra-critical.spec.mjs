@@ -64,7 +64,7 @@ test.describe("página da obra — cenários críticos", () => {
   });
 
   for (const device of ["desktop", "mobile"]) {
-    test(`obra pública expõe Começar a ler e abre o capítulo correto (${device})`, async ({ page }) => {
+    test(`obra pública abre a leitura pela lista de capítulos (${device})`, async ({ page }) => {
       await page.setViewportSize(device === "mobile"
         ? { width: 390, height: 844 } : { width: 1440, height: 900 });
       const runtime = monitorRuntime(page);
@@ -72,21 +72,20 @@ test.describe("página da obra — cenários críticos", () => {
 
       expect(response?.status()).toBe(200);
 
-      const cta = work
-        .getByRole("link", {
-          name: "Começar a ler: Obra Pública E2E",
-          exact: true,
-        })
-        .filter({ hasText: "Começar a ler" });
-      await expect(cta).toBeVisible();
-      await expect(cta).toHaveAttribute("href", /\/capitulo\/1$/);
+      await expect(work.locator('[data-obra-responsive="reading"]')).toHaveCount(0);
+      await expect(work.locator('[data-obra-responsive="hero"] a[href*="/capitulo/"]')).toHaveCount(0);
+      await expect(work.locator('[data-obra-responsive="hero"]').getByText(/Estado da história/i)).toHaveCount(0);
+      const chapter = work.locator('a[href$="/capitulo/1"]');
+      await expect(chapter).toHaveCount(1);
+      await expect(chapter).toBeVisible();
+      await expect(chapter).toHaveAttribute("href", /\/capitulo\/1$/);
 
       const readerConfirmation = publicChapterResponse(page, 1, {
         slug: publicWorkSlug, workId: publicWorkId, chapterId: publicChapterId,
       });
       await Promise.all([
         page.waitForURL(/\/obra\/obra-publica-e2e\/capitulo\/1$/),
-        cta.click(),
+        chapter.click(),
       ]);
 
       await readerConfirmation;
@@ -139,7 +138,7 @@ test.describe("página da obra — cenários críticos", () => {
     });
 
     const { work } = await openPublicWork(page);
-    await expect(work.getByText("Começar a ler", { exact: true })).toBeVisible();
+    await expect(work.locator('a[href$="/capitulo/1"]')).toBeVisible();
     await page.waitForLoadState("networkidle");
 
     expect(
