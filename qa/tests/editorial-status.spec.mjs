@@ -61,6 +61,11 @@ async function editor(page, diagnostics = null) {
   await expect(page.getByLabel("Título da obra",{exact:true})).toHaveValue(editWork.titulo);
 }
 async function reset(statusEditorial = null) {check(await client.from("obras").update({status_editorial:statusEditorial,sinopse:editWork.sinopse,capa_url:""}).eq("id",editWork.id));}
+async function expectPublicWorkWithoutStatus(publicRoot) {
+  await expect(publicRoot.locator('[data-obra-responsive="hero"]')
+    .getByText(/^Estado da história:/i)).toHaveCount(0);
+  await expect(publicRoot.locator('a[href$="/capitulo/1"]')).toBeVisible();
+}
 async function noSerious(page, selector) {
   const axe = await new AxeBuilder({page}).include(selector).analyze();
   expect(axe.violations.filter(v=>["serious","critical"].includes(v.impact))).toEqual([]);
@@ -164,7 +169,7 @@ for(const [device,viewport] of [["desktop",{width:1440,height:900}],["mobile",{w
     await createWork(page,device,"pausada");
   });
 
-  test(`edição confirmada atualiza a projeção pública — ${device}`,async({page})=>{
+  test(`edição persiste sem exibir o estado no cabeçalho público — ${device}`,async({page})=>{
     const diagnostics=observeSafeFlow(page,"editorial-status");
     try {
       await diagnostics.capture("start");
@@ -182,7 +187,7 @@ for(const [device,viewport] of [["desktop",{width:1440,height:900}],["mobile",{w
       await expect(publicRoot).toHaveCount(1);
       await expect(publicRoot).toHaveAttribute("aria-busy","false");
       await expect(page.locator('[data-historietas-obra-dinamica-root="true"]:visible')).toHaveCount(1);
-      await expect(publicRoot.getByText("Estado da história: Concluída",{exact:true})).toBeVisible();
+      await expectPublicWorkWithoutStatus(publicRoot);
       await diagnostics.capture("public-confirmed",{authState:"authenticated",rendered:{"public-confirmed":publicRoot}});
     } finally {
       await diagnostics.capture("final");
@@ -191,7 +196,7 @@ for(const [device,viewport] of [["desktop",{width:1440,height:900}],["mobile",{w
     }
   });
 
-  test(`limpeza atualiza a projeção pública e preserva i18n e acessibilidade — ${device}`,async({page})=>{
+  test(`limpeza persiste sem exibir o estado e preserva i18n e acessibilidade — ${device}`,async({page})=>{
     const diagnostics=observeSafeFlow(page,"editorial-status");
     let authState="transition";
     try {
@@ -209,7 +214,7 @@ for(const [device,viewport] of [["desktop",{width:1440,height:900}],["mobile",{w
       await page.goto(`/obra/${editWork.slug}`);
       const publicRoot=page.locator('[data-historietas-obra-dinamica-root="true"][data-public-work-state="confirmada"]:visible');
       await expect(publicRoot).toHaveCount(1);await expect(publicRoot).toHaveAttribute("aria-busy","false");
-      await expect(publicRoot.getByText("Estado da história: Não informado",{exact:true})).toBeVisible();
+      await expectPublicWorkWithoutStatus(publicRoot);
       await diagnostics.capture("public-confirmed",{authState,rendered:{"public-confirmed":publicRoot}});
       await editor(page,diagnostics);
       await diagnostics.capture("editor-ready",{authState,rendered:{"editor-enabled":select(page)}});
