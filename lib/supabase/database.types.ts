@@ -1278,18 +1278,21 @@ export type Database = {
           criada_em: string
           dia: string
           obra_id: string
+          origem: string | null
         }
         Insert: {
           chave_visitante: string
           criada_em?: string
           dia?: string
           obra_id: string
+          origem?: string | null
         }
         Update: {
           chave_visitante?: string
           criada_em?: string
           dia?: string
           obra_id?: string
+          origem?: string | null
         }
         Relationships: [
           {
@@ -1304,6 +1307,7 @@ export type Database = {
       obras: {
         Row: {
           status_editorial: "em_andamento" | "concluida" | "pausada" | null
+          clima_historia: string | null
           status_editorial_versao: string | null
           arquivo_categoria: string
           arquivo_nome: string
@@ -1318,6 +1322,7 @@ export type Database = {
           capa_url: string
           classificacao_indicativa: string
           criada_em: string
+          download_offline_permitido: boolean
           formato: string
           genero: string
           id: string
@@ -1332,6 +1337,7 @@ export type Database = {
         }
         Insert: {
           status_editorial?: "em_andamento" | "concluida" | "pausada" | null
+          clima_historia?: string | null
           arquivo_categoria?: string
           arquivo_nome?: string
           arquivo_tamanho?: number
@@ -1344,6 +1350,7 @@ export type Database = {
           capa_url?: string
           classificacao_indicativa?: string
           criada_em?: string
+          download_offline_permitido?: boolean
           formato?: string
           genero?: string
           id?: string
@@ -1358,6 +1365,7 @@ export type Database = {
         }
         Update: {
           status_editorial?: "em_andamento" | "concluida" | "pausada" | null
+          clima_historia?: string | null
           arquivo_categoria?: string
           arquivo_nome?: string
           arquivo_tamanho?: number
@@ -1370,6 +1378,7 @@ export type Database = {
           capa_url?: string
           classificacao_indicativa?: string
           criada_em?: string
+          download_offline_permitido?: boolean
           formato?: string
           genero?: string
           id?: string
@@ -1945,6 +1954,19 @@ export type Database = {
       }
     }
     Functions: {
+      autorizar_leitura_arquivo_obra: {
+        Args: { p_obra_id: string; p_proprietario_id: string; p_referencia_sha256: string }
+        Returns: boolean
+      }
+      listar_novas_vozes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string; user_id: string; titulo: string; autor: string; genero: string; formato: string
+          classificacao_indicativa: string; avisos_conteudo: string[]; sinopse: string; tags: string[]
+          capa_url: string; capa_nome: string; publicado: boolean; slug: string; criada_em: string
+          atualizado_em: string; visualizacoes: number; link: string; possui_previa: boolean
+        }[]
+      }
       listar_historias_em_comum: {
         Args: {
           p_outro_usuario: string
@@ -2233,6 +2255,7 @@ export type Database = {
         Args: {
           p_palavras_minimas?: number | null
           p_palavras_maximas?: number | null
+          p_clima_historia?: string | null
           p_status_editorial?: string
           p_nota_minima?: number | null
           p_genero_excluido?: string
@@ -2339,7 +2362,7 @@ export type Database = {
         Returns: number
       }
       registrar_visualizacao_obra: {
-        Args: { p_chave_visitante: string; p_obra_id: string }
+        Args: { p_chave_visitante: string; p_obra_id: string; p_origem?: string }
         Returns: number
       }
       reivindicar_operacao_exclusao_conta: {

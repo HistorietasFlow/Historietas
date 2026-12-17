@@ -292,7 +292,7 @@ for (const [nome, alvo, owner, fonteEsperada, privados] of [
       "../lib/profile-diary-record-utils": { criarEstadoDiarioPerfilVazio: () => vazio },
       "../lib/profile-diary-merge-utils": { mesclarDiarioPerfilComLocal: remoto => remoto },
     });
-    h.render(() => Reflect.apply(usePerfilAutorDiarySync, null, [{ perfilParaMostrar: { autorId: alvo, nome }, obras: [], obrasFavoritas: ["privada-A"], obrasConcluidas: [],
+    h.render(() => Reflect.apply(usePerfilAutorDiarySync, null, [{ perfilParaMostrar: { autorId: alvo, nome, obras: [] }, obras: [], obrasFavoritas: ["privada-A"], obrasConcluidas: [],
       obrasSeguidasBiblioteca: [], podeEditarPerfil: owner, bibliotecaPerfilVisivel: true, abaPerfil: "biblioteca", usuarioIdLogado: A,
       versaoSincronizacaoBiblioteca: 0, permissoesAbasPerfil: constants.PERMISSOES_ABAS_PERFIL_PROPRIO, diarioPerfilVisivel: true,
       atividadesPerfilVisivel: true, setDiarioPerfil: valor => { estado = valor; } }]));

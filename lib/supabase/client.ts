@@ -30,6 +30,9 @@ const supabaseConfigurado = Boolean(
   urlSupabaseValida(supabaseUrl) && supabasePublishableKey,
 );
 
+export const passkeysHabilitadas =
+  supabaseConfigurado && process.env.NEXT_PUBLIC_HISTORIETAS_PASSKEYS === "1";
+
 function criarErroSupabaseNaoConfigurado() {
   return new Error(
     "Supabase não configurado. Verifique NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.",
@@ -174,5 +177,9 @@ if (!supabaseConfigurado && typeof window !== "undefined") {
 }
 
 export const supabase: SupabaseClient<Database> = supabaseConfigurado
-  ? createBrowserClient<Database>(supabaseUrl, supabasePublishableKey)
+  ? createBrowserClient<Database>(
+      supabaseUrl,
+      supabasePublishableKey,
+      passkeysHabilitadas ? { auth: { experimental: { passkey: true } } } : undefined,
+    )
   : criarClienteSupabaseIndisponivel();

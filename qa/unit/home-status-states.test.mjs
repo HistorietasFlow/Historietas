@@ -75,10 +75,13 @@ test("Home delega os estados simples sem levar estilos exclusivos para a página
   assert.match(componente, /import type \{ CSSProperties \} from "react";/);
 });
 
-test("o carregamento entre rotas usa o indicador acessível da Home sem exibir o cartão", () => {
+test("carregamento entre rotas mantém um indicador discreto e acessível", () => {
   const { default: Loading } = loadApplicationModule("app/loading.tsx");
   const html = renderToStaticMarkup(createElement(Loading));
+  const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
   assert.match(html, /role="status"[^>]*aria-label="Carregando página"/);
   assert.match(html, /class="historietas-loading-spinner"/);
   assert.doesNotMatch(html, /historietas-loading-(?:logo|cards|line)|not-found-title/);
+  assert.match(css, /animation: mostrar-carregamento-da-rota 0s 250ms backwards;/);
+  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*?\.historietas-loading-page \.historietas-loading-spinner[\s\S]*?animation: none !important/);
 });

@@ -12,7 +12,7 @@ const coordinator = readFileSync(
   "utf8",
 );
 
-test("sincronização única de profile preserva consultas e mutações Supabase", () => {
+test("sincronização do perfil cria leitor sem atualizar colunas protegidas", () => {
   assert.match(source, /\.from\("profiles_publicos"\)[\s\S]*?\.eq\("user_id", userIdLimpo\)/);
   assert.match(source, /\.eq\("id", userIdLimpo\)/);
   assert.match(source, /select\("id,user_id,nome,bio,sobre_bio,avatar_url"\)/);
@@ -20,7 +20,10 @@ test("sincronização única de profile preserva consultas e mutações Supabase
   assert.match(source, /throw erroPorUserId \|\| erroPorId/);
   assert.match(source, /const agora = new Date\(\)\.toISOString\(\)/);
   assert.match(source, /\.from\("profiles"\)[\s\S]*?\.update\(perfilPayload\)/);
-  assert.match(source, /\.upsert\([\s\S]*?tipo: "leitor",[\s\S]*?onConflict: "id",[\s\S]*?ignoreDuplicates: false/);
+  assert.match(source, /\.upsert\([\s\S]*?tipo: "leitor",[\s\S]*?onConflict: "id",[\s\S]*?ignoreDuplicates: true/);
+  assert.match(source, /if \(erroCriacao && erroCriacao.code !== "23505"\) \{\s*throw erroCriacao;\s*\}/);
+  assert.match(source, /if \(perfilCriado\) \{\s*return;\s*\}[\s\S]*?data: perfilConcorrente,[\s\S]*?\.select\("id"\)\s*\.eq\("user_id", userIdLimpo\)\s*\.maybeSingle\(\)/);
+  assert.match(source, /if \(erroConsulta\) \{\s*throw erroConsulta;\s*\}/);
   assert.match(source, /O perfil existente não pôde ser atualizado ou não ficou visível após a atualização/);
   assert.match(source, /O perfil não pôde ser criado ou não ficou visível após a criação/);
 });

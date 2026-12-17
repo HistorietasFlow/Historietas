@@ -1,3 +1,4 @@
+import { normalizarClimaHistoria, textosClimaHistoria } from "../../../lib/climaHistoria";
 import { filtroStatusEditorial, textosStatusEditorial } from "../../../lib/statusEditorial";
 import { useRef } from "react";
 import { INTERVALO_PALAVRAS_VAZIO, validarIntervaloPalavras, type IntervaloPalavrasTexto } from "../../../lib/catalogo-palavras";
@@ -15,15 +16,19 @@ import type { ModoConteudoExplorar } from "./explorar-section-components";
 type ExplorarActiveCatalogFiltersProps = {
   language: HistorietasLanguage;
   modoConteudo: ModoConteudoExplorar;
+  categoriaSelecionada: string;
   filtroFormato: string;
   filtroTag: string;
   tagExcluida: string;
   generoExcluido: string;
   statusEditorial?: string;
   onSelecionarStatusEditorial?: (valor: string) => void;
+  clima?: string;
+  onSelecionarClima?: (valor: string) => void;
   notaMinima: number | null;
   intervaloPalavras?: IntervaloPalavrasTexto;
   onAplicarPalavras?: (intervalo: IntervaloPalavrasTexto) => void;
+  onSelecionarCategoria: (valor: string) => void;
   onSelecionarFormato: (valor: string) => void;
   onSelecionarTag: (valor: string) => void;
   onSelecionarTagExcluida: (valor: string) => void;
@@ -33,9 +38,11 @@ type ExplorarActiveCatalogFiltersProps = {
 };
 
 export function ExplorarActiveCatalogFilters({
-  language, modoConteudo, filtroFormato, filtroTag, tagExcluida, generoExcluido, notaMinima,
+  language, modoConteudo, categoriaSelecionada, filtroFormato, filtroTag, tagExcluida, generoExcluido, notaMinima,
+  onSelecionarCategoria,
   onSelecionarFormato, onSelecionarTag, onSelecionarTagExcluida, onSelecionarGeneroExcluido,
   onSelecionarNotaMinima, onFocarFiltros, statusEditorial, onSelecionarStatusEditorial,
+  clima, onSelecionarClima,
   intervaloPalavras = INTERVALO_PALAVRAS_VAZIO, onAplicarPalavras,
 }: ExplorarActiveCatalogFiltersProps) {
   const grupoRef = useRef<HTMLDivElement>(null);
@@ -45,6 +52,9 @@ export function ExplorarActiveCatalogFilters({
   const exclusaoGenero = modoConteudo === "obras" ? normalizarGeneroExcluido(generoExcluido) : "";
   const nota = modoConteudo === "obras" ? normalizarNotaMinimaCatalogo(notaMinima) : null;
   const filtros: { id: string; rotulo: string; valor: string; remover: () => void }[] = [];
+  if (modoConteudo === "obras" && categorias.includes(categoriaSelecionada)) {
+    filtros.push({ id: "genero", rotulo: "Gênero", valor: traduzirGeneroExplorar(categoriaSelecionada, language), remover: () => onSelecionarCategoria("") });
+  }
   if (formato !== "todos") filtros.push({ id: "formato", rotulo: "Formato", valor: traduzirFormatoExplorar(formato, language), remover: () => onSelecionarFormato("todos") });
   if (tag) filtros.push({ id: "tag", rotulo: "Tag", valor: tag, remover: () => onSelecionarTag("") });
   if (exclusaoTag) filtros.push({ id: "tag-excluida", rotulo: "Excluir tag", valor: exclusaoTag, remover: () => onSelecionarTagExcluida("") });
@@ -53,6 +63,11 @@ export function ExplorarActiveCatalogFilters({
 
   const editorial = modoConteudo === "obras" ? filtroStatusEditorial(statusEditorial) : "";
   if (editorial && onSelecionarStatusEditorial) filtros.push({ id: "status-editorial", rotulo: textosStatusEditorial(language).label, valor: textosStatusEditorial(language)[editorial], remover: () => onSelecionarStatusEditorial("") });
+  const climaAtivo = modoConteudo === "obras" ? normalizarClimaHistoria(clima) : "";
+  if (climaAtivo && onSelecionarClima) {
+    const textos = textosClimaHistoria(language);
+    filtros.push({ id: "clima", rotulo: textos.filtro, valor: textos[climaAtivo], remover: () => onSelecionarClima("") });
+  }
   const intervalo = validarIntervaloPalavras(intervaloPalavras);
   if (modoConteudo === "obras" && intervalo.valido && onAplicarPalavras &&
       (intervalo.palavrasMinimas !== null || intervalo.palavrasMaximas !== null)) {

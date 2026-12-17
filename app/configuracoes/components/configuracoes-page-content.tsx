@@ -39,6 +39,7 @@ export function ConfiguracoesPageContent({
   onLimparErroUsername,
   onSalvar,
   onAbrirSeguranca,
+  passkeys,
   onAlternarPerfilPrivado,
   onAlternarAprovacaoNovosSeguidores,
   onCarregarUsuariosBloqueados,
@@ -84,6 +85,7 @@ export function ConfiguracoesPageContent({
         onLimparErroUsername={onLimparErroUsername}
         onSalvar={onSalvar}
         onAbrirSeguranca={onAbrirSeguranca}
+        passkeys={passkeys}
       />
 
       <ConfiguracoesProfilePrivacySection

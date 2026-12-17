@@ -1,5 +1,6 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import { habilitarDownloadsNoBuild } from "./lib/downloads-ambiente";
 
 const allowedDevOrigins: NonNullable<NextConfig["allowedDevOrigins"]> = [
   "192.168.15.5",
@@ -25,6 +26,21 @@ const supabaseCoverRemotePatterns: NonNullable<
   NonNullable<NextConfig["images"]>["remotePatterns"]
 > = [];
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
+const origemHomologacao = "https://rvmsnsltlhlnvbrlyoxh.supabase.co";
+const origemProducao = "https://drqqgfxrchnymetmpabd.supabase.co";
+const recomendacoesPreview =
+  process.env.VERCEL === "1" &&
+  process.env.VERCEL_ENV === "preview" &&
+  process.env.VERCEL_GIT_COMMIT_REF === "codex/recomendacoes-homologacao" &&
+  process.env.HISTORIETAS_RECOMENDACOES_PREVIEW === "1" &&
+  (supabaseUrl === origemHomologacao || supabaseUrl === origemHomologacao + "/");
+const recomendacoesProducao =
+  process.env.VERCEL === "1" &&
+  process.env.VERCEL_ENV === "production" &&
+  process.env.VERCEL_GIT_COMMIT_REF === "main" &&
+  process.env.HISTORIETAS_RECOMENDACOES_PRODUCAO === "1" &&
+  (supabaseUrl === origemProducao || supabaseUrl === origemProducao + "/");
+const downloadsHabilitados = habilitarDownloadsNoBuild(process.env);
 
 if (supabaseUrl) {
   try {
@@ -44,14 +60,37 @@ if (supabaseUrl) {
 }
 
 const nextConfig: NextConfig = {
+  env: {
+    // O navegador recebe só a origem pública validada durante o build.
+    HISTORIETAS_RECOMENDACOES_ORIGEM_PREVIEW: recomendacoesPreview ? origemHomologacao : "",
+    HISTORIETAS_RECOMENDACOES_ORIGEM_PRODUCAO: recomendacoesProducao ? origemProducao : "",
+    HISTORIETAS_DOWNLOADS_BUILD: downloadsHabilitados ? "1" : "0",
+  },
   poweredByHeader: false,
-  // Inclui o título da obra ou do capítulo no <head> do primeiro documento.
-  htmlLimitedBots: /.*/,
+  ...(downloadsHabilitados ? {
+    async rewrites() {
+      return [{ source: "/downloads", destination: "/downloads-offline/index.html" }];
+    },
+  } : {}),
   async headers() {
     return [
       {
         source: "/:path*",
         headers: securityHeaders,
+      },
+      {
+        source: "/downloads-offline/:path*",
+        headers: [{
+          key: "Content-Security-Policy",
+          value: "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+        }],
+      },
+      {
+        source: "/downloads",
+        headers: [{
+          key: "Content-Security-Policy",
+          value: "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+        }],
       },
       {
         // Inclui erros do roteador, métodos não suportados e URLs sem obraId.

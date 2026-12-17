@@ -40,7 +40,7 @@ test("a action preserva preparação, validação e ordem inicial", () => {
 test("a action preserva a recuperação, cadastro, login e finalização", () => {
   const recuperacao = indice("if (recuperandoSenha)");
   const cadastro = indice("if (criandoConta)");
-  const login = indice("const { data, error } = await entrarComSenhaLogin");
+  const login = indice(": await entrarComSenhaLogin");
   assert.ok(recuperacao < cadastro);
   assert.ok(cadastro < login);
   assert.match(source, /solicitarRecuperacaoSenhaLogin\(emailFinal\)/);
@@ -72,7 +72,7 @@ test("a action preserva profile, aceite, catch e finally", () => {
   assert.ok(aceite < finalizacaoCadastro);
   assert.ok(sincronizacaoLogin < finalizacaoLogin);
   assert.match(source, /resultadoAceite\.erro \|\|\s*"Nao foi possivel registrar o aceite dos termos\."/);
-  assert.match(source, /catch \(error\) \{\s*if \(vigente\(\)\) setErro\(formatarErroAuth\(error, language\)\);/);
+  assert.match(source, /catch \(error\) \{\s*if \(vigente\(\)\) setErro\(passkey \? t\("passkeyFailure"\) : formatarErroAuth\(error, language\)\);/);
   assert.match(source, /finally \{\s*if \(vigente\(\)\) \{\s*fluxo\.current\.enviando = false;\s*setCarregando\(false\);/);
   assert.doesNotMatch(source, /localStorage|supabase|<(?:div|p|form|button|input)\b/i);
 });

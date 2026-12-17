@@ -1722,10 +1722,16 @@ const publicWorkFile = fs.readFileSync(
   "utf8"
 );
 
+const atualizacaoArquivoPrivado = publicWorkFile.match(
+  /async function obterUrlArquivoAtual\(\) \{([\s\S]*?)\n  \}/
+)?.[1] ?? "";
 if (
-  /arquivo\.categoria !== "imagem"[\s\S]*?arquivoAssinado\.expiraEm > Date\.now\(\)[\s\S]*?solicitarUrlTemporariaArquivoObra\(obraId\)[\s\S]*?onClick=\{abrirArquivo\}/i.test(
-    publicWorkFile
-  )
+  /arquivo\.categoria !== "imagem"[\s\S]*?void prepararArquivoPrivado\(\)/.test(publicWorkFile) &&
+  /const url = await solicitarUrlTemporariaArquivoObra\(obraId\);/.test(atualizacaoArquivoPrivado) &&
+  !/arquivoAssinado|arquivoHref/.test(atualizacaoArquivoPrivado) &&
+  /async function abrirArquivo\([\s\S]*?await obterUrlArquivoAtual\(\)/.test(publicWorkFile) &&
+  /async function baixarArquivo\([\s\S]*?await obterUrlArquivoAtual\(\)/.test(publicWorkFile) &&
+  /onClick=\{abrirArquivo\}/.test(publicWorkFile)
 ) {
   pass(
     "cliente assina documentos e renova URLs apenas sob demanda",
@@ -2864,7 +2870,7 @@ const sitemapSource = fs.existsSync(sitemapPath)
   ? fs.readFileSync(sitemapPath, "utf8")
   : "";
 const sitemapProjection = fs.readFileSync(path.join(ROOT_DIR, "lib/cache/sitemap-projecao-publica.ts"), "utf8");
-const sitemapProjectionSql = fs.readFileSync(path.join(ROOT_DIR, "supabase/migrations/20261108205505_barreira_revisao_cache_publico.sql"), "utf8");
+const sitemapProjectionSql = fs.readFileSync(path.join(ROOT_DIR, "supabase/migrations/20261109004343_barreira_revisao_cache_publico.sql"), "utf8");
 const smokeRoutesPath = path.join(ROOT_DIR, "qa/tests/smoke-routes.spec.mjs");
 const smokeRoutesSource = fs.existsSync(smokeRoutesPath)
   ? fs.readFileSync(smokeRoutesPath, "utf8")

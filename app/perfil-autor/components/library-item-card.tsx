@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LinkObraComOrigem } from "../../../components/LinkObraComOrigem";
 import type { ItemBibliotecaPerfil } from "../types";
 import {
   criarCapaGridPerfilAutor,
@@ -37,8 +37,9 @@ export function LibraryItemCard({
 }: LibraryItemCardProps) {
   return (
     <article style={isDesktop ? desktopDiaryVisualCardStyle : diaryVisualCardStyle}>
-      <Link
+      <LinkObraComOrigem
         href={href}
+        origem="biblioteca"
         style={diaryVisualCoverLinkStyle}
         aria-label={`Abrir ${item.obra.titulo}`}
       >
@@ -59,7 +60,7 @@ export function LibraryItemCard({
             </span>
           </div>
         </div>
-      </Link>
+      </LinkObraComOrigem>
 
       <div style={profileWorkMenuAnchorStyle}>
         <button

@@ -14,17 +14,13 @@ const paginaObra = readFileSync(
   "utf8",
 );
 
-test("capa do hero preserva props, link, arte e acessibilidade", () => {
+test("capa do hero preserva arte e acessibilidade, sem link", () => {
   for (const trecho of [
     "isDesktop: boolean;",
-    "href: string;",
-    "ariaLabel: string;",
     "capa: string;",
     "capaOtimizada: boolean;",
     "iniciais: string;",
-    "href={href}",
     "style={isDesktop ? desktopHeroCoverLinkStyle : heroCoverLinkStyle}",
-    "aria-label={ariaLabel}",
     "style={isDesktop ? desktopCoverArtStyle : coverArtStyle}",
     'aria-hidden="true"',
     "{capa ? (",
@@ -43,17 +39,15 @@ test("capa do hero preserva props, link, arte e acessibilidade", () => {
   }
 });
 
-test("cliente preserva decisao de leitura e prepara os valores da capa", () => {
+test("capa da obra não é um atalho clicável", () => {
+  assert.doesNotMatch(capaHero, /<Link|<(?:a|button)\b|tabIndex/);
+});
+
+test("cliente prepara os valores da capa sem atalho de leitura", () => {
   for (const trecho of [
-    "const acaoLeituraPrincipal = obterAcaoLeituraPrincipalObra(obraLeitura)",
-    "const ariaLabelCapaObra = acaoLeituraPrincipal.capituloPrincipal",
-    "? `${acaoLeituraPrincipal.rotulo}: ${obra.titulo}`",
-    ": `Abrir ${obra.titulo}`",
     "capaObraPodeSerOtimizada(obra.capa)",
     "obterIniciaisCapaObra(obra.titulo)",
     "<ObraHeroCover",
-    "href={acaoLeituraPrincipal.hrefPrincipal}",
-    "ariaLabel={ariaLabelCapaObra}",
   ]) {
     assert.ok(paginaObra.includes(trecho), trecho);
   }

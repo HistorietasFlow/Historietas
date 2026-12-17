@@ -23,7 +23,7 @@ test("loader de denúncias com contexto preserva a cadeia de carregamento", () =
   assert.equal(existsSync(loaderPath), true);
   assert.match(
     loader,
-    /export async function carregarDenunciasComContextoModeracao\(\): Promise<[\s\S]*?DenunciaComContexto\[\]/,
+    /export async function carregarDenunciasComContextoModeracao\(pendenciasMaisAntigas = false\): Promise<[\s\S]*?DenunciaComContexto\[\]/,
   );
 
   const etapas = [
@@ -46,7 +46,7 @@ test("loader de denúncias com contexto preserva a cadeia de carregamento", () =
     indiceAnterior = indiceAtual;
   }
 
-  assert.match(loader, /const denunciasMapeadas =\s*await buscarDenunciasBaseModeracao\(\);/);
+  assert.match(loader, /const denunciasMapeadas =\s*await buscarDenunciasBaseModeracao\(pendenciasMaisAntigas\);/);
   assert.match(loader, /agruparIdsAlvosDenunciados\(\s*denunciasMapeadas\s*\)/);
   assert.match(loader, /await buscarAlvosPrimariosModeracao\(\{[\s\S]*?postIds,[\s\S]*?comentarioIds,[\s\S]*?comentarioCapituloIds,[\s\S]*?comentarioObraIds,[\s\S]*?comentarioDiarioIds,/);
   assert.match(loader, /await buscarAnotacoesDiarioContextoModeracao\(\{[\s\S]*?diarioAnotacaoIds,[\s\S]*?comentariosDiario,/);

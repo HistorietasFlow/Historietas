@@ -99,6 +99,26 @@ const ADMIN_COMUNIDADE_UI_TRANSLATIONS: Record<
   "Limpar filtros": { en: "Clear filters", es: "Limpiar filtros" },
   "Filtrar denúncias": { en: "Filter reports", es: "Filtrar denuncias" },
   "Fechar filtros": { en: "Close filters", es: "Cerrar filtros" },
+  "Ver resultados": { en: "View results", es: "Ver resultados" },
+  "Ordenar pendências": { en: "Sort pending reports", es: "Ordenar denuncias pendientes" },
+  "Mais recentes primeiro": { en: "Newest first", es: "Más recientes primero" },
+  "Mais antigas primeiro": { en: "Oldest first", es: "Más antiguas primero" },
+  "Carregando pendências mais antigas…": { en: "Loading oldest pending reports…", es: "Cargando las denuncias pendientes más antiguas…" },
+  "Não foi possível carregar as pendências mais antigas.": {
+    en: "Could not load the oldest pending reports.",
+    es: "No se pudieron cargar las denuncias pendientes más antiguas.",
+  },
+  "Tentar novamente": { en: "Try again", es: "Intentar de nuevo" },
+  "Tipo": { en: "Type", es: "Tipo" },
+  "Motivo": { en: "Reason", es: "Motivo" },
+  "Todos os tipos": { en: "All types", es: "Todos los tipos" },
+  "Todos os motivos": { en: "All reasons", es: "Todos los motivos" },
+  "Obras": { en: "Works", es: "Obras" },
+  "Capítulos": { en: "Chapters", es: "Capítulos" },
+  "Comentários": { en: "Comments", es: "Comentarios" },
+  "Perfis": { en: "Profiles", es: "Perfiles" },
+  "Publicações da Comunidade": { en: "Community posts", es: "Publicaciones de la Comunidad" },
+  "Anotações do Diário": { en: "Journal entries", es: "Anotaciones del Diario" },
   "Status": { en: "Status", es: "Estado" },
   "Perfil": { en: "Profile", es: "Perfil" },
   "Ações da denúncia": { en: "Report actions", es: "Acciones de la denuncia" },
@@ -427,7 +447,7 @@ function traduzirTextoAdminComunidade(
       : `${inicio}${correspondencia[1]} denuncia de contenido encontrada${fim}`;
   }
 
-  correspondencia = /^(\d+)\s+denúncias da Comunidade encontradas$/i.exec(
+  correspondencia = /^(\d+)\s+denúncias (?:de conteúdo|da Comunidade) encontradas$/i.exec(
     conteudo
   );
 
@@ -435,6 +455,14 @@ function traduzirTextoAdminComunidade(
     return language === "en"
       ? `${inicio}${correspondencia[1]} content reports found${fim}`
       : `${inicio}${correspondencia[1]} denuncias de contenido encontradas${fim}`;
+  }
+
+  correspondencia = /^(\d+)\s+denúncias$/i.exec(conteudo);
+
+  if (correspondencia) {
+    return language === "en"
+      ? `${inicio}${correspondencia[1]} reports${fim}`
+      : `${inicio}${correspondencia[1]} denuncias${fim}`;
   }
 
   correspondencia = /^Denunciado em\s+(.+)$/i.exec(conteudo);

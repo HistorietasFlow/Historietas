@@ -6,6 +6,7 @@ import { historietasThemeCss, useHistorietasTheme } from "../../lib/historietasT
 import { useState } from "react";
 import { useHistorietasLanguage } from "../../components/HistorietasLanguageProvider";
 import { ChapterTextPreview } from "../../components/ChapterTextPreview";
+import { ChapterMobilePreview } from "../../components/ChapterMobilePreview";
 import { EditarCapituloLanguageBridge } from "./components/EditarCapituloLanguageBridge";
 import { useEditarCapituloDesktopMode } from "./hooks/useEditarCapituloDesktopMode";
 import { useEditarCapituloDerivedValues } from "./hooks/useEditarCapituloDerivedValues";
@@ -451,6 +452,12 @@ export default function EditarCapituloPage() {
                   textoPreview
                 )}
               </ChapterTextPreview>
+              <ChapterMobilePreview
+                key={`mobile:${obraId}:${capituloId}`}
+                titulo={tituloPreview}
+                texto={textoPreview}
+                buttonStyle={isDesktop ? desktopSecondaryButtonStyle : secondaryButtonStyle}
+              />
             </article>
           </aside>
         </section>

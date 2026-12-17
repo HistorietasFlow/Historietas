@@ -5,6 +5,24 @@ export type PainelAutorTranslationEntry = {
   es: string;
 };
 
+export const TEXTOS_RESUMO_AUDIENCIA = {
+  "pt-BR": {
+    visualizacoes: "Visualizações das obras",
+    avaliacoes: "Avaliações recebidas",
+    indisponivel: "Indisponível",
+  },
+  en: {
+    visualizacoes: "Work views",
+    avaliacoes: "Ratings received",
+    indisponivel: "Unavailable",
+  },
+  es: {
+    visualizacoes: "Visualizaciones de las obras",
+    avaliacoes: "Valoraciones recibidas",
+    indisponivel: "No disponible",
+  },
+} satisfies Record<HistorietasLanguage, Record<string, string>>;
+
 export const PAINEL_AUTOR_UI_TRANSLATIONS: Record<
   string,
   PainelAutorTranslationEntry
@@ -63,7 +81,7 @@ export const PAINEL_AUTOR_UI_TRANSLATIONS: Record<
   "MOSTRAR": { en: "SHOW", es: "MOSTRAR" },
   "ORDENAR": { en: "SORT", es: "ORDENAR" },
   "RESUMO": { en: "SUMMARY", es: "RESUMEN" },
-  "Mostrar os 8 mini cards": { en: "Show the 8 summary cards", es: "Mostrar las 8 tarjetas de resumen" },
+  "Mostrar resumo geral": { en: "Show overview", es: "Mostrar resumen general" },
   "Não tem obra criada": { en: "No works have been created", es: "No hay obras creadas" },
   "Nenhuma obra encontrada": { en: "No works found", es: "No se encontraron obras" },
   "Ajuste a busca ou limpe os filtros para voltar a ver suas obras.": { en: "Adjust your search or clear the filters to see your works again.", es: "Ajusta la búsqueda o limpia los filtros para volver a ver tus obras." },
@@ -75,6 +93,8 @@ export const PAINEL_AUTOR_UI_TRANSLATIONS: Record<
   "Ler capítulo": { en: "Read chapter", es: "Leer capítulo" },
   "Editar obra": { en: "Edit work", es: "Editar obra" },
   "Adicionar capítulo": { en: "Add chapter", es: "Añadir capítulo" },
+  "Capítulo 1 publicado": { en: "Chapter 1 published", es: "Capítulo 1 publicado" },
+  "Adicionar próximo capítulo": { en: "Add next chapter", es: "Añadir próximo capítulo" },
   "Ver arquivo": { en: "View file", es: "Ver archivo" },
   "Compartilhar": { en: "Share", es: "Compartir" },
   "Excluir": { en: "Delete", es: "Eliminar" },

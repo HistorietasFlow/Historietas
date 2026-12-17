@@ -117,7 +117,7 @@ test("Login mantém a orquestração e delega preparação e validação", () =>
   assert.doesNotMatch(submitActionSource, /const emailFinal = email\.trim\(\)\.toLowerCase\(\);/);
   assert.doesNotMatch(submitActionSource, /const nomeFinal = nome\.trim\(\);/);
   assert.doesNotMatch(submitActionSource, /!\[A-Za-zÀ-ÖØ-öø-ÿ\]\.test\(senha\)/);
-  assert.match(submitActionSource, /const chaveErro = validarFormularioLogin\(/);
+  assert.match(submitActionSource, /const chaveErro = passkey \? null : validarFormularioLogin\(/);
   assert.match(submitActionSource, /setErro\(t\(chaveErro\)\);/);
   assert.match(
     submitActionSource,

@@ -61,11 +61,14 @@ import {
   obterStatusPainelAutor,
 } from "../lib/painel-autor-work-status-utils";
 import {
+  criarHrefAdicionarCapituloPainel,
   criarHrefLeituraCapituloPainel,
   criarPerfilAutorHref,
 } from "../lib/painel-autor-route-utils";
 import { obterCapitulosPublicadosPainel } from "../lib/painel-autor-reading-progress-utils";
 import type { RascunhosCapitulosPainel } from "../lib/painel-autor-draft-chapters";
+import type { OrientacoesObraPainel } from "../lib/painel-autor-types";
+import { PainelAutorOrientacoes } from "./painel-autor-orientacoes";
 
 type CapituloPainelCard = {
   id: string;
@@ -98,9 +101,11 @@ export function ObraPainelCard<T extends ObraPainelCardBase>({
   onCompartilhar,
   onExcluirObra,
   rascunhosConfirmados,
+  orientacoes,
 }: {
   obra: T;
   rascunhosConfirmados?: RascunhosCapitulosPainel;
+  orientacoes?: OrientacoesObraPainel;
   isDesktop: boolean;
   onAbrirArquivo: (obra: T) => void | Promise<void>;
   onCompartilhar: (obra: T) => void | Promise<void>;
@@ -111,7 +116,7 @@ export function ObraPainelCard<T extends ObraPainelCardBase>({
   const linkObraPainel = obra.link?.trim();
   const obraHref = linkObraPainel || `/obra/${encodeURIComponent(slugObraPainel)}`;
   const editarHref = `/editar-obra?obraId=${obra.id}`;
-  const capituloHref = `/adicionar-capitulo?obraId=${obra.id}`;
+  const capituloHref = criarHrefAdicionarCapituloPainel(obra.id);
   const capitulosPublicados = obterCapitulosPublicadosPainel(obra.capitulos);
   const capituloParaContinuar = obra.ultimoCapituloLido;
   const capituloParaLer =
@@ -264,6 +269,8 @@ export function ObraPainelCard<T extends ObraPainelCardBase>({
                 <span style={sheetStatValueStyle}>{indicadorPrimarioValor}</span>
               </span>
             </div>
+
+            {obraComStatusPublicado && <PainelAutorOrientacoes dados={orientacoes} />}
 
             <div style={isDesktop ? desktopCardActionsGridStyle : actionsGridStyle}>
               {obraComStatusPublicado && (

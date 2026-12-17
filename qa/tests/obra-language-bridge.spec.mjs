@@ -40,9 +40,12 @@ test.describe("bridge de idioma da obra", () => {
     );
     await expect(portalComentarios).toBeVisible();
 
+    const obra = page.locator("[data-historietas-obra-dinamica-root='true']:visible");
+    await expect(obra.getByRole("heading", { name: "CAPÍTULOS", exact: true })).toBeVisible();
+
     await alterarIdioma(page, "en");
 
-    await expect(page.getByText("Start reading", { exact: true })).toBeVisible();
+    await expect(obra.getByRole("heading", { name: "CHAPTERS", exact: true })).toBeVisible();
     await expect(
       portalComentarios.getByRole("button", { name: "Close comments" }),
     ).toBeVisible();
@@ -96,6 +99,7 @@ test.describe("bridge de idioma da obra", () => {
 
     await alterarIdioma(page, "pt-BR");
 
+    await expect(obra.getByRole("heading", { name: "CAPÍTULOS", exact: true })).toBeVisible();
     await expect(
       page.locator("#obra-language-bridge-dynamic-text"),
     ).toHaveText("Começar a ler");

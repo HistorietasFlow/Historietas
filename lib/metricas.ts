@@ -22,6 +22,10 @@ export type MetricasObra = Readonly<{
   tipo: "obra";
   id: string;
   visualizacoes: number;
+  contadoresConfirmados: Readonly<{
+    visualizacoes: number | null;
+    avaliacoes: number | null;
+  }>;
   interacoesDiretas: Readonly<{
     curtidas: number;
     comentarios: number;
@@ -53,6 +57,7 @@ export type MetricasCapitulo = Readonly<{
   id: string;
   obraId: string;
   visualizacoes: number;
+  comentariosConfirmados: number | null;
   interacoes: Readonly<{
     curtidas: number;
     comentarios: number;
@@ -101,6 +106,11 @@ function normalizarNumero(valor: unknown, maximo = Number.MAX_SAFE_INTEGER) {
 
 function normalizarContador(valor: unknown) {
   return Math.trunc(normalizarNumero(valor));
+}
+
+function lerContadorConfirmado(valor: unknown): number | null {
+  const numero = typeof valor === "string" && /^\d+$/.test(valor) ? Number(valor) : valor;
+  return typeof numero === "number" && Number.isSafeInteger(numero) && numero >= 0 ? numero : null;
 }
 
 function normalizarBooleano(valor: unknown) {
@@ -180,6 +190,10 @@ function normalizarRespostaMetricas(data: unknown): ContratoMetricas {
         tipo,
         id,
         visualizacoes: normalizarContador(linha.visualizacoes),
+        contadoresConfirmados: {
+          visualizacoes: lerContadorConfirmado(linha.visualizacoes),
+          avaliacoes: lerContadorConfirmado(linha.avaliacoes),
+        },
         interacoesDiretas: {
           curtidas: normalizarContador(linha.curtidas),
           comentarios: normalizarContador(linha.comentarios),
@@ -222,6 +236,7 @@ function normalizarRespostaMetricas(data: unknown): ContratoMetricas {
         id,
         obraId,
         visualizacoes: normalizarContador(linha.visualizacoes),
+        comentariosConfirmados: lerContadorConfirmado(linha.comentarios),
         interacoes: {
           curtidas: normalizarContador(linha.curtidas),
           comentarios: normalizarContador(linha.comentarios),

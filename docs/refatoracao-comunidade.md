@@ -1,5 +1,238 @@
 # Refatoração da Comunidade
 
+## Biblioteca · piloto local de Downloads
+
+A tela de Downloads guarda capítulos de texto em IndexedDB por conta e
+abre a partir do PWA sem rede. O servidor combina a permissão por obra
+salva pelo autor em **Editar obra** com a projeção pública e o acesso da
+sessão atual. Ao reconectar,
+uma retirada confirmada ou uma revisão nova invalida a cópia anterior.
+O download de cada obra tem limite de 4 MB, medido no JSON final em UTF-8.
+A tela informa o limite quando a obra é recusada por tamanho.
+[Roteiro com as duas contas fictícias](qa/downloads-piloto.md).
+
+### Ativação no Historietas privado
+
+O build habilita a interface e a API juntas. O piloto continua disponível em
+loopback. Na Vercel, somente o ambiente de produção da branch `main`, com o
+Supabase oficial e `HISTORIETAS_DOWNLOADS_PRODUCAO=1`, pode habilitar Downloads.
+
+1. Confirme **Vercel Authentication** em **All Deployments** e aplique no
+   Supabase oficial a migration `20261215160000_permitir_download_offline_por_obra.sql`.
+   Confira o histórico, a coluna com padrão `false` e a permissão de edição
+   regida pela RLS da obra.
+2. Defina a variável somente no ambiente **Production** e gere um novo deploy
+   de `main`. Verifique Downloads com sessão e a recusa da API sem uma sessão do
+   Historietas. Use o fluxo local homologado para os testes com obras fictícias.
+3. Para desativar, coloque a variável em `0` e gere novo deploy de `main`. O
+   deploy desligado mantém as escolhas de autores gravadas no banco.
+
+## Conta · chaves de acesso
+
+No laboratório local, use `NEXT_PUBLIC_HISTORIETAS_PASSKEYS=1` com WebAuthn
+habilitado no Supabase descartável. Para `http://localhost:3000`, configure
+o RP ID `localhost` e inclua `http://localhost:3000` entre as origens
+autorizadas do Auth. O valor padrão do aplicativo é `0`.
+
+A tela de login usa a sessão emitida pelo Supabase para sincronizar o perfil
+e aplicar o redirecionamento já existente. Em **Configurações → Sua conta →
+Chaves de acesso**, a conta ativa pode listar, cadastrar e remover chaves.
+Remover uma chave preserva a sessão. Em caso de perda, a pessoa pode usar a
+recuperação por e-mail, remover a chave e acionar **Encerrar todas as sessões**
+para revogar a renovação das sessões abertas. A API do Supabase está em beta.
+
+## Painel do Autor · próximo capítulo após publicar uma obra
+
+A publicação de uma nova obra registra o atalho na sessão da aba depois
+que o banco confirma o capítulo 1 publicado e a publicação da obra. O
+Painel mostra a ação para a conta associada à confirmação e à obra.
+O link abre o formulário existente com o identificador da obra, e a
+criação do capítulo acontece no envio do formulário. Uma publicação
+sem capítulo ou o uso do atalho limpa a confirmação da aba.
+
+## Explorar · exclusões salvas
+
+Na aba Obras, o leitor autenticado pode salvar até um gênero e uma tag
+excluídos no navegador. A chave local inclui o identificador da conta.
+Abrir a página ou trocar de conta carrega apenas as preferências disponíveis
+para aquela identidade. A busca usa as exclusões da URL até uma ação explícita.
+Reaplicar substitui as duas exclusões juntas em um passo do histórico,
+preservando a busca e os demais filtros. Apagar remove as preferências
+guardadas e mantém as exclusões da busca em andamento.
+
+## Explorar · piloto local de recomendações
+
+O piloto conecta **Recomendações para você** e **Ver mais** ao mesmo carregador
+da RPC experimental `qa5_recomendar_obras_autorizadas`. As duas telas consultam
+com a sessão atual e usam a mesma ordenação determinística para o mesmo
+conjunto de obras. O Ver mais reconsulta ao abrir. Se o catálogo ou as
+permissões mudaram, ele reflete a autorização da consulta mais recente.
+Uma falha da RPC exibe erro com a seção vazia. O carregador usa apenas os
+metadados autorizados e não consulta o catálogo amplo para completar a resposta.
+
+O piloto funciona em `next dev` com Supabase em loopback e
+`NEXT_PUBLIC_HISTORIETAS_RECOMENDACOES_LOCAL=1`. Para leitores autenticados,
+`qa5_generos_interacoes_autorizadas` obtém até três gêneros a partir de
+favoritos, obras seguidas e concluídas que o leitor pode acessar. A sessão
+atual autoriza as duas consultas. Um resultado vazio usa a descoberta geral
+do mesmo catálogo autorizado. Se a consulta de gêneros falhar, a seção
+mostra erro e encerra a busca. Visitantes consultam apenas o catálogo.
+Use a chave pública, as migrations da base e contas fictícias no Supabase
+descartável. Para exercitar preferências, prepare interações nessas contas.
+
+No navegador local, compare até 12 obras iniciais com as primeiras do Ver mais,
+em desktop e mobile. A seleção compartilhada admite até duas obras de cada
+autor. Com poucos autores, as telas mostram menos sugestões. Confirme a
+ordem e o foco/legibilidade do link. Teste uma resposta 401 e uma
+falha de rede da RPC em cada tela. No Explorar, as outras seções ainda podem
+carregar pelo catálogo comum. A seção experimental deve exibir seu próprio
+erro com zero cards. No Ver mais de recomendações, confirme ausência de
+consulta ao catálogo amplo. Teste troca de conta, retorno à aba, capa padrão
+e lista vazia. Os cartões do piloto mostram os campos disponíveis na projeção,
+sem buscar capas, capítulos ou dados adicionais.
+
+O SQL otimizado passou nas 77 regressões, na escala de 4.000 obras e
+na checagem de expiração com Auth real. O ensaio dos carregadores e
+transformações do patch confirmou o teto de duas obras por autor e o prefixo
+comum em catálogos concentrado e diverso. Repetir a checagem visual no
+navegador para esta correção. O SQL do piloto é instalado somente para QA local.
+
+### Consulta de sinais instalada com acesso fechado
+
+A migration `20261119045900_recomendacoes_sinais_inativos.sql` instala a
+consulta de gêneros derivados de favoritos, obras seguidas e concluídas.
+A consulta usa a sessão atual e aplica RLS; a auxiliar privada verifica
+a visibilidade dos autores em lote. A instalação recusa privilégios
+inesperados e mantém as duas funções inacessíveis aos papéis da Data API.
+O catálogo experimental e a interface seguem na etapa de integração.
+
+Em Supabase local descartável, `supabase test db` cobre o proprietário e
+as permissões. `supabase status -o env | node qa/integration/recomendacoes-sinais-rollback.test.mjs`
+valida a reversão em `docs/sql/rollback-recomendacoes-sinais.sql`, verifica
+a recusa com dependência e reinstala a migration fechada ao terminar.
+
+### Consulta de catálogo instalada com acesso fechado
+
+A migration `20261119064537_recomendacoes_catalogo_inativo.sql` instala a
+consulta de catálogo usada no piloto, com a assinatura, o corpo e a projeção
+de metadados já testados. A instalação valida a dependência de sessão e
+recusa privilégios que permitam execução pela Data API.
+
+`supabase test db` cobre o contrato e o bloqueio após a instalação. A reversão
+isolada está em `docs/sql/rollback-recomendacoes-catalogo.sql`.
+No ensaio descartável, a liberação para teste passou nas 384 decisões de
+privacidade e em 12 cenários de navegador. A migration foi instalada no
+Supabase de homologação e as consultas de catálogo e de sinais seguem
+inacessíveis aos papéis da Data API.
+
+### Preview privado de recomendações
+
+Ao preparar a homologação na Vercel, use a branch
+`codex/recomendacoes-homologacao` e mantenha a autenticação da Vercel.
+Configure somente no ambiente **Preview** dessa branch:
+
+- `HISTORIETAS_RECOMENDACOES_PREVIEW=1`.
+- `NEXT_PUBLIC_SUPABASE_URL=https://rvmsnsltlhlnvbrlyoxh.supabase.co`.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` com a chave pública desse projeto.
+
+O build exige as variáveis de sistema `VERCEL`, `VERCEL_ENV` e
+`VERCEL_GIT_COMMIT_REF`. A checagem da origem aceita apenas o projeto indicado
+acima. O piloto fica desligado por padrão em produção. A configuração atual do
+repositório restringe o deploy automático à main. Gere um novo Preview na
+etapa de homologação, depois de conferir o escopo das variáveis.
+
+Com as consultas fechadas, a seção experimental mostra erro e zero cards.
+A liberação temporária das consultas de sinais e catálogo no Supabase de
+homologação exige uma etapa própria. Nesse ensaio, use contas fictícias com
+interesses diferentes e uma conta sem histórico. Compare a ordem e o limite
+por autor no Explorar e no Ver mais em desktop e mobile. Confirme que a
+recusa de sessão ou a falha de rede nos sinais encerra a busca. Ao terminar,
+confirme que o acesso temporário foi revogado e retire a variável de ativação
+do próximo build.
+
+### Preparação da ativação em produção
+
+O build da Vercel só habilita a seleção personalizada em `main`, com
+`VERCEL_ENV=production`, `HISTORIETAS_RECOMENDACOES_PRODUCAO=1` e a URL
+exata do Supabase de produção. O carregador exige a chave publicável desse
+projeto. O Explorar omite a seção para visitantes quando o recurso está
+ativo. A rota direta de Ver mais retorna a lista vazia para visitantes
+sem iniciar as consultas.
+
+1. Compare as versões instaladas com a main. Prepare um lote isolado
+   para instalar somente `20261119064537_recomendacoes_catalogo_inativo.sql`,
+   com o SHA-256 do arquivo versionado. Exclua do lote a migration
+   `20261112013209`, que tem uma decisão própria. O dry-run deve listar
+   somente o catálogo. Após a instalação, confira o corpo, proprietário,
+   `SECURITY INVOKER`, RLS das tabelas e acesso fechado pela Data API.
+2. Após homologar a instalação fechada, libere só para `authenticated`
+   o `EXECUTE` das duas consultas e da auxiliar
+   `qa5_sinais_interno.autores_visiveis(uuid[])`, com `USAGE` no schema
+   privado. Confira que a auxiliar continua fora dos schemas expostos.
+   Valide a recusa do visitante pela Data API antes de ligar a interface.
+3. Configure a flag somente em Production e publique o novo build
+   com Vercel Authentication. Em desktop e mobile, confira a mesma
+   ordem no Explorar e no Ver mais, até duas obras por autor, descoberta
+   geral para leitor autenticado sem sinais e recusa após logout.
+   Em caso de falha dos sinais, confirme zero resultados e ausência
+   de consulta ao catálogo legado no Ver mais.
+
+Para interromper o acesso, revogue as quatro permissões dessa liberação,
+retire a flag de Production e volte ao último deploy privado com o
+recurso desligado. Confira a recusa pela Data API e os aliases depois
+da reversão. O catálogo pode permanecer instalado com acesso fechado.
+
+## Explorar · Novas vozes
+
+A seção mostra até 12 obras de autores distintos por dia, durante os 90 dias
+seguintes à primeira publicação pública e legível observada. O registro começa
+na instalação. Contas anteriores com histórico desconhecido ficam fora da seção.
+
+Em uma futura integração, instalar `20261118090000` e verificar a autorização
+na Data API antes de publicar a rota compartilhada de arquivos. Abrir e Baixar
+solicitam uma assinatura nova. A proteção dos arquivos independe da seção.
+Consultar a [reconciliação das migrations](operacao/historico-migrations-20261118.md)
+antes de planejar o envio, pois a PH-1 de notificações tem decisão própria.
+
+Instalar `20261118090500` inicia a captura de estreias nas alterações de obras,
+capítulos, arquivos e preferências. A listagem começa desligada no banco.
+Para homologar no ambiente descartável, habilitar `listagem_habilitada` na linha
+única de `novas_vozes_interno.config` e usar um build de teste com
+`NEXT_PUBLIC_HISTORIETAS_NOVAS_VOZES_LOCAL=1`.
+
+Para pausar a descoberta após a instalação, desligar primeiro a listagem no
+banco e retirar a opção no próximo build. A captura continua durante a pausa
+e preserva a data de cada autor. Se for preciso reverter também a captura,
+preservar a tabela de estreias e o marco de observação e revisar os quatro
+gatilhos separadamente. Um intervalo sem captura compromete a certificação
+de novas estreias nesse período. Manter a RPC de autorização e sua verificação
+de sessão enquanto houver versões da rota que as chamam.
+
+Os testes de banco estão em `supabase/tests/database/novas_vozes.test.sql`
+e `supabase/tests/database/arquivo_obra_autorizacao.test.sql`. Para conferir
+o download pelo proxy real, usar a stack descartável com JWT de 30 segundos
+do [workflow de QA](../.github/workflows/previa-explorar-qa.yml) e executar
+`supabase status -o env | node qa/integration/arquivo-obra-proxy-local.mjs`.
+
+## Prévia do Explorar na Vercel privada
+
+No ambiente Preview da Vercel, a rota aceita somente a origem HTTPS do projeto
+Supabase identificado por `HISTORIETAS_PREVIA_PROJETO_PREVIEW`. Configure essa
+referência e o segredo de assinatura `HISTORIETAS_PREVIA_CHAVE_PREVIEW` apenas
+na branch de homologação protegida. O botão também pode ser testado nessa branch com `HISTORIETAS_PREVIA_INTERFACE=1`.
+Em produção, configure separadamente HISTORIETAS_PREVIA_PROJETO_PRODUCAO, HISTORIETAS_PREVIA_CHAVE_PRODUCAO e HISTORIETAS_PREVIA_INTERFACE_PRODUCAO=1. A rota exige a origem exata e a chave de assinatura do ambiente. A ativação da RPC usa o script habilitar-referencia.sql. Para interromper o acesso no banco, use pausar.sql.
+
+
+## Explorar · prévia de abertura desativada
+
+A migration e a reversão preservam os bytes homologados. A CI confere os hashes, os privilégios no pgTAP e o acesso com Auth real. Para repetir a integração na raiz, use um Supabase local descartável inicializado como na CI, com `psql` instalado, e execute `supabase status -o env | node qa/integration/previa-abertura-local.test.mjs`. O teste remove o adaptador temporário, executa a reversão e restaura a instalação inativa.
+
+No ensaio local da rota `GET /api/obras/[slug]/previa`, o proxy preserva o cookie original. A rota chama a RPC candidata `public.previa_abertura_assinada`, habilitada em desenvolvimento com Supabase HTTP em loopback e `HISTORIETAS_PREVIA_LOCAL=1`. Prepare uma cópia descartável com as migrations do repositório e a extensão oficial `supabase_vault` 0.3.1 ou 0.3.2. Antes dos cenários, o ensaio confirma que o Vault cifra e recupera um segredo fictício em uma transação revertida. As migrations e os scripts operacionais em `docs/sql/previa-assinatura/` preservam os hashes do ZIP homologado. Na raiz, execute `supabase status -o env | node qa/integration/previa-rota-local.test.mjs`. O ensaio inicia Next.js, cria chaves descartáveis no Vault e verifica também o controle de login de outra rota. O servidor assina a obra, a identidade e o prazo de 20 segundos. A Data API verifica a assinatura antes de consultar o texto com as permissões do leitor. A prova permite repetição dentro do prazo para a mesma obra e identidade. Ao terminar, o teste reverte a proposta, confere o contrato anterior e reinstala a proposta inativa. As chaves de QA são removidas. O caso de expiração sempre aguarda o vencimento do JWT real. Para um ensaio curto, configure o Auth descartável com TTL de até 60 segundos.
+
+No ensaio de troca, a função que consulta o capítulo verifica a prova antes de ler o texto. Um bloqueio controlado no PostgreSQL e uma pausa no transporte distinguem uma consulta já autorizada de uma prova ainda a caminho do banco. A suíte confere os hashes da migration e dos três scripts operacionais antes de usá-los. Pausa a RPC, ativa a chave B e testa a volta à configuração A e a recuperação com B. O ensaio usa chaves descartáveis e dados fictícios.
+
+No piloto visual local, o card do Explorar usa o slug original do catálogo e consulta a rota ao abrir a prévia. Use `supabase status -o env | node qa/integration/previa-rota-local.test.mjs --interface` com as dependências de QA e Chromium do Playwright instalados. A suíte exercita o recurso ligado e desligado em Next.js local, o teclado, o toque, os idiomas e a troca de identidade. O controle de habilitação é o mesmo do servidor. A CI chama o workflow `previa-explorar-qa.yml` em Supabase separado, com JWT de 30 segundos e Chromium pelo servidor local já usado no projeto. O ensaio aceita `PW_TEST_CONNECT_WS_ENDPOINT` exclusivamente em loopback.
+
 ## Capas privadas — preparação de integração
 
 - Módulos isolados e desativados preparam referências imutáveis, portas de
@@ -367,6 +600,17 @@ Contrato e limites em `docs/memory/STORIES_AVALIACOES_ETAPA_3.md`.
 ## Listas — Fase 1
 
 - Os contratos de tipos locais e as constantes/configurações estáticas da página foram movidos para módulos dedicados, preservando valores, estruturas, ordem e os consumidores de `page.tsx` sem alterar lógica, carregamento ou apresentação.
+
+## Painel do Autor — Orientações por obra
+
+- As opções das obras publicadas incluem uma área recolhível com totais acumulados de visualizações, seguidores e avaliações, além das visualizações dos capítulos publicados. A área usa o contrato de métricas já carregado pelo painel e retém os resultados em memória durante a sessão.
+- Métricas ausentes são identificadas como indisponíveis. Continuidade e crescimento exibem “Dados insuficientes para esta análise”. O piloto de marcações de leitura com contas fictícias fica fora da integração com o painel.
+
+## Painel do Autor — Métricas de audiência no resumo geral
+
+- O resumo soma o contador de visualizações de cada obra publicada da conta ativa e o número de avaliações que a consulta de Orientações autoriza. Os filtros da lista e as métricas dos capítulos ficam fora do total.
+- Uma lista confirmada sem obras publicadas retorna zero. Uma resposta incompleta deixa indisponível o indicador afetado. Os totais pertencem ao carregamento da conta ativa e ficam apenas em memória.
+- Para reproduzir os cenários de desktop e celular com a fixture HTTP, use `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:55459` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=local-audiencia-fixture` no build e na execução. Com `E2E_BASE_URL=http://127.0.0.1:3000`, execute `npm --prefix qa test -- author-audience-summary --workers=1`. A fixture inicia Auth em loopback e intercepta as consultas do navegador.
 
 ## Painel do Autor — Fase 3
 
@@ -3160,6 +3404,10 @@ Qualquer manutenção futura deve executar as validações aplicáveis definidas
 
 - A composição visual dos filtros avançados de `/explorar` passou a ser carregada em um chunk sob demanda, preservando na página os estados, regras de negócio, body lock e callbacks existentes.
 
+## Explorar — gênero nos filtros selecionados
+
+- Na aba Obras, o indicador de gênero usa `ExplorarActiveCatalogFilters` e chama `selecionarCategoria("")` para remover apenas a categoria da URL. O foco segue para o indicador vizinho ou retorna ao botão de filtros quando o grupo fica vazio.
+
 ## Capas privadas — base HTTP desativada
 
 - Route Handler com autenticação SSR por requisição e callbacks internos para
@@ -3184,6 +3432,14 @@ UPDATE confirmado, recuperação por intenção e compatibilidade antes da migra
 Sem alteração das branches de origem, migration ou ativação. Contrato e implantação
 em [Integração do Diário](../app/editar-capitulo/INTEGRACAO_DIARIO_RPC.md).
 
+## Reconciliação das demais versões do Supabase
+
+Foram alinhados outros 39 nomes ao histórico hospedado e atualizados os
+caminhos usados pela QA e pelos workflows do Ranking. A única migration ainda
+pendente é o PH-1, que evita a escrita de saldo em um plano vazio de notificações.
+A [relação completa](operacao/historico-migrations-20261118.md) registra as
+diferenças exatas, os testes e o resultado do plano do CLI em banco descartável.
+
 ## Homologação conjunta do editor e Diário — 15/11/2026
 
 Integração isolada sobre `main deeb839b`, #2316 → #2307 → #2321, sem duplicar a
@@ -3192,3 +3448,77 @@ da aplicação/SQL ou das branches originais. Aprovados 244 unitários, 52 pgTAP
 cinco cenários focados reais de Data API/Auth/Playwright, desktop/mobile, concorrência
 1 e zero retries. Evidências, correções do harness e limites em
 [Homologação integrada](integracao-editor-diario-20261115.md). Sem merge ou produção.
+
+## Prévia do Explorar — versões das migrations
+
+As migrations de instalação inativa e da RPC assinada passam a usar os timestamps
+registrados na produção, respectivamente 20261118063821 e 20261118063908.
+Os dois arquivos SQL preservam o conteúdo homologado e a ordem de aplicação.
+Os ensaios locais apontam para os novos caminhos. Esse alinhamento dispensa
+reaplicação de SQL ou reparo do histórico remoto para essas duas versões.
+
+Em 18/11/2026, após alinhar esse par, a comparação de todos os timestamps ainda
+mostrava 40 exclusivos do Git e 39 exclusivos do histórico de produção.
+O próximo `db push` geral depende de uma reconciliação separada.
+
+## Admin Comunidade — filtros de triagem
+
+No painel Moderação, Tipo e Motivo refinam os registros já carregados junto
+com a busca e o status. Comentários reúne as denúncias de publicações, obras,
+capítulos e Diário. Os motivos de perfil e de conteúdo vêm dos rótulos usados
+nos cartões. Plágio fica disponível para obras e capítulos. A escolha de um
+tipo limpa somente um motivo incompatível. Limpar filtros restaura a lista
+ativa. Denúncias arquivadas continuam disponíveis pelo status Arquivadas.
+
+## Perfil — filtro de formato da Biblioteca
+
+A fileira de formatos usa os mesmos itens autorizados que já compõem a
+aba ativa. Todos mantém a ordem original e inclui obras sem formato. Ao
+trocar de aba, um formato disponível permanece selecionado. Se ele faltar
+na nova aba, a seleção volta para Todos. O filtro fica no estado da interface.
+
+## Storage — cota na gravação final
+
+A gravação definitiva de objetos de usuários em avatares, capas públicas e
+anexos usa a mesma trava e a mesma projeção de cota que as reservas. O Storage
+recusa a gravação quando uma reserva concorrente já ocupou a vaga. As políticas
+de acesso e os limites existentes permanecem os mesmos.
+
+## Login — primeiro acesso de uma conta confirmada
+
+O primeiro login cria o perfil de leitor usando somente as permissões de
+inserção. Se outra sessão da mesma conta criar o perfil nesse intervalo, o login
+confirma a linha existente. O próximo acesso reutiliza o mesmo perfil.
+
+## Explorar — atalho Curtas e concluídas
+
+Em Obras, o atalho aplica o estado Concluída e o máximo inclusivo de
+20.000 palavras em uma única atualização. Ele substitui o intervalo anterior
+e preserva a busca, o gênero, as tags e os demais filtros. Os dois critérios
+usam os indicadores já disponíveis, e os filtros compartilháveis são
+restaurados pela URL ao recarregar.
+
+## Admin Comunidade — ordenar pendências pela criação
+
+Em Pendente, Mais recentes primeiro mantém a lista padrão. Mais antigas
+primeiro consulta as 200 pendências mais antigas de conteúdo e as 200 de
+perfil, com desempate pelo identificador. Para conteúdo, a consulta exclui
+as arquivadas antes do limite. A busca e os filtros Tipo e Motivo continuam
+aplicados à lista carregada em cada ordem.
+
+## Explorar — aplicação automática de exclusões salvas
+
+A opção Aplicar ao abrir o Explorar começa desligada e pode ser ativada
+depois de salvar um gênero ou uma tag. A escolha fica junto das exclusões
+da conta neste navegador. Uma abertura sem critérios na URL aplica as
+exclusões antes da consulta inicial e atualiza o endereço. Links com
+filtros mantêm os critérios do link. Remover um filtro durante a visita
+mantém a remoção e preserva a preferência para uma próxima abertura.
+
+## Admin Comunidade — grupo de denúncias por conteúdo
+
+Denúncias de conteúdo são agrupadas pelo tipo e pelo ID do alvo após
+aplicar a busca e os filtros. A primeira denúncia na ordenação atual
+determina a posição do grupo. Ao abrir um grupo, as denúncias mantêm a
+mesma ordem, com motivo, data, status e ações de cada registro. Mudar
+o status de uma denúncia atualiza somente o registro selecionado.

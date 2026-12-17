@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   historietasThemeCss,
   useHistorietasTheme,
@@ -47,13 +47,22 @@ import {
   summaryTitleStyle,
   clearButtonStyle,
   listStyle,
+  reportGroupSummaryStyle,
+  reportGroupExcerptStyle,
+  adminFiltersSheetSelectStyle,
 } from "./lib/admin-comunidade-styles";
 import {
   STATUS_DENUNCIAS,
   STATUS_LABEL,
 } from "./lib/admin-comunidade-status-utils";
 import { conteudoDenunciadoIndisponivel } from "./lib/admin-comunidade-content-utils";
-import { obterDenunciasAtivas } from "./lib/admin-comunidade-filter-utils";
+import { rotuloTipoAlvoDenuncia } from "./lib/admin-comunidade-report-label-utils";
+import { agruparDenunciasPorAlvo } from "./lib/admin-comunidade-target-id-utils";
+import {
+  combinarDenunciasCarregadas,
+  obterDenunciasAtivas,
+  type StatusFiltroDenuncia,
+} from "./lib/admin-comunidade-filter-utils";
 import { calcularTotaisModeracao } from "./lib/admin-comunidade-stats-utils";
 import { AdminComunidadeLanguageBridge } from "./components/admin-comunidade-language-bridge";
 import { AdminComunidadeProfileReportCard } from "./components/admin-comunidade-profile-report-card";
@@ -62,6 +71,7 @@ import { AdminComunidadeModerationHistory } from "./components/admin-comunidade-
 import { useAdminComunidadeProfileReportActions } from "./hooks/use-admin-comunidade-profile-report-actions";
 import { useAdminComunidadeContentReportActions } from "./hooks/use-admin-comunidade-content-report-actions";
 import { useAdminComunidadeInitialData } from "./hooks/use-admin-comunidade-initial-data";
+import { useAdminComunidadeOldestReports } from "./hooks/use-admin-comunidade-oldest-reports";
 import { useAdminComunidadeModerationFilters } from "./hooks/use-admin-comunidade-moderation-filters";
 import { useAdminComunidadeModerationActionState } from "./hooks/use-admin-comunidade-moderation-action-state";
 
@@ -84,6 +94,9 @@ export default function AdminComunidadePage() {
   const router = useRouter();
   const { pageThemeStyle } = useHistorietasTheme(pageStyle);
   const { notificacoesNaoLidas } = useNotificacoes();
+  const [statusFiltro, setStatusFiltro] = useState<StatusFiltroDenuncia>("todas");
+  const [ordemPendencias, setOrdemPendencias] = useState<"recentes" | "antigas">("recentes");
+  const mostrarPendenciasAntigas = statusFiltro === "pendente" && ordemPendencias === "antigas";
 
 
 
@@ -98,6 +111,7 @@ export default function AdminComunidadePage() {
     reincidenciasPorUsuario,
     observacoes,
     setObservacoes,
+    contextoAutorizado,
   } = useAdminComunidadeInitialData({
     router,
     controleModeracao,
@@ -107,14 +121,38 @@ export default function AdminComunidadePage() {
     setMenuDenunciaAbertoId,
   });
 
+  const { pendenciasAntigas, erroPendenciasAntigas, atualizarPendencias, tentarNovamente } =
+    useAdminComunidadeOldestReports({
+      ativo: mostrarPendenciasAntigas && !carregando,
+      contexto: contextoAutorizado,
+      acaoEmAndamento,
+      setObservacoes,
+    });
+  const aguardandoPendencias = mostrarPendenciasAntigas && !pendenciasAntigas;
+  const denunciasParaAcoes = useMemo(
+    () => mostrarPendenciasAntigas
+      ? combinarDenunciasCarregadas(denuncias, pendenciasAntigas?.denuncias)
+      : combinarDenunciasCarregadas(pendenciasAntigas?.denuncias ?? [], denuncias),
+    [denuncias, pendenciasAntigas, mostrarPendenciasAntigas],
+  );
+  const perfisParaAcoes = useMemo(
+    () => mostrarPendenciasAntigas
+      ? combinarDenunciasCarregadas(denunciasPerfis, pendenciasAntigas?.denunciasPerfis)
+      : combinarDenunciasCarregadas(pendenciasAntigas?.denunciasPerfis ?? [], denunciasPerfis),
+    [denunciasPerfis, pendenciasAntigas, mostrarPendenciasAntigas],
+  );
+
   const denunciasAtivas = useMemo(
     () => obterDenunciasAtivas(denuncias),
     [denuncias]
   );
 
   const {
-    statusFiltro,
-    setStatusFiltro,
+    tipoFiltro,
+    selecionarTipoFiltro,
+    motivoFiltro,
+    setMotivoFiltro,
+    filtrosAtivos,
     busca,
     setBusca,
     buscaModeracaoAberta,
@@ -125,10 +163,17 @@ export default function AdminComunidadePage() {
     denunciasPerfisFiltradas,
     limparFiltros,
   } = useAdminComunidadeModerationFilters({
-    denuncias,
-    denunciasPerfis,
+    denuncias: mostrarPendenciasAntigas ? pendenciasAntigas?.denuncias ?? [] : denuncias,
+    denunciasPerfis: mostrarPendenciasAntigas ? pendenciasAntigas?.denunciasPerfis ?? [] : denunciasPerfis,
+    statusFiltro,
+    setStatusFiltro,
     setMenuDenunciaAbertoId,
   });
+
+  const gruposDenuncias = useMemo(
+    () => agruparDenunciasPorAlvo(denunciasFiltradas),
+    [denunciasFiltradas],
+  );
 
   const {
     totalPendentes,
@@ -146,8 +191,11 @@ export default function AdminComunidadePage() {
     usuarioId,
     ehAdmin,
     acaoEmAndamento,
-    denunciasPerfis,
-    setDenunciasPerfis,
+    denunciasPerfis: perfisParaAcoes,
+    setDenunciasPerfis: (atualizar) => {
+      setDenunciasPerfis(atualizar);
+      atualizarPendencias("denunciasPerfis", atualizar);
+    },
     setAcaoEmAndamento,
     setErro,
     setSucesso,
@@ -166,15 +214,23 @@ export default function AdminComunidadePage() {
     usuarioId,
     ehAdmin,
     acaoEmAndamento,
-    denuncias,
+    denuncias: denunciasParaAcoes,
     observacoes,
-    setDenuncias,
+    setDenuncias: (atualizar) => {
+      setDenuncias(atualizar);
+      atualizarPendencias("denuncias", atualizar);
+    },
     setObservacoes,
     setAcaoEmAndamento,
     setErro,
     setSucesso,
     setMenuDenunciaAbertoId,
   });
+
+  function limparFiltrosModeracao() {
+    limparFiltros();
+    setOrdemPendencias("recentes");
+  }
 
   if (carregando) {
     return (
@@ -417,6 +473,7 @@ export default function AdminComunidadePage() {
                 <button
                   key={status}
                   type="button"
+                  aria-pressed={statusFiltro === status}
                   onClick={() => setStatusFiltro(status)}
                   style={
                     statusFiltro === status
@@ -433,21 +490,43 @@ export default function AdminComunidadePage() {
               ))}
             </div>
 
-            {(busca || statusFiltro !== "todas") && (
-              <button type="button" onClick={limparFiltros} style={clearButtonStyle}>
+            {filtrosAtivos && (
+              <button type="button" onClick={limparFiltrosModeracao} style={clearButtonStyle}>
                 Limpar filtros
               </button>
             )}
           </div>
+          {statusFiltro === "pendente" && (
+            <label style={{ display: "block", maxWidth: 260, marginTop: 12 }}>
+              Ordenar pendências
+              <select
+                id="admin-comunidade-ordem-pendencias"
+                value={ordemPendencias}
+                onChange={(event) => {
+                  setMenuDenunciaAbertoId("");
+                  setOrdemPendencias(event.target.value === "antigas" ? "antigas" : "recentes");
+                }}
+                disabled={Boolean(acaoEmAndamento)}
+                style={adminFiltersSheetSelectStyle}
+              >
+                <option value="recentes">Mais recentes primeiro</option>
+                <option value="antigas">Mais antigas primeiro</option>
+              </select>
+            </label>
+          )}
         </section>
 
         {mostrarFiltrosModeracao && (
           <AdminComunidadeFiltersSheet
             statusFiltro={statusFiltro}
-            busca={busca}
+            tipoFiltro={tipoFiltro}
+            motivoFiltro={motivoFiltro}
+            filtrosAtivos={filtrosAtivos}
             onFechar={() => setMostrarFiltrosModeracao(false)}
             onSelecionarStatus={(status) => setStatusFiltro(status)}
-            onLimparFiltros={limparFiltros}
+            onSelecionarTipo={selecionarTipoFiltro}
+            onSelecionarMotivo={setMotivoFiltro}
+            onLimparFiltros={limparFiltrosModeracao}
           />
         )}
 
@@ -459,6 +538,16 @@ export default function AdminComunidadePage() {
         )}
 
         <AdminComunidadeModerationHistory />
+
+        {mostrarPendenciasAntigas && erroPendenciasAntigas && (
+          <section style={feedbackWrapStyle}>
+            <p role="alert" style={errorStyle}>Não foi possível carregar as pendências mais antigas.</p>
+            <button type="button" style={clearButtonStyle} onClick={tentarNovamente}>Tentar novamente</button>
+          </section>
+        )}
+        {aguardandoPendencias && !erroPendenciasAntigas && (
+          <p role="status" style={summaryStyle}>Carregando pendências mais antigas…</p>
+        )}
 
         {denunciasPerfisFiltradas.length > 0 && (
           <section style={listStyle}>
@@ -495,70 +584,93 @@ export default function AdminComunidadePage() {
           </section>
         )}
 
-        <section style={summaryStyle}>
-          <strong style={summaryTitleStyle}>
-            {denunciasFiltradas.length === 1
-              ? "1 denúncia de conteúdo encontrada"
-              : `${denunciasFiltradas.length} denúncias de conteúdo encontradas`}
-          </strong>
-        </section>
+        {tipoFiltro !== "perfil" && !aguardandoPendencias && (
+          <section style={summaryStyle}>
+            <strong style={summaryTitleStyle}>
+              {denunciasFiltradas.length === 1
+                ? "1 denúncia de conteúdo encontrada"
+                : `${denunciasFiltradas.length} denúncias de conteúdo encontradas`}
+            </strong>
+          </section>
+        )}
 
         <section style={listStyle}>
-          {denunciasFiltradas.length > 0 ? (
-            denunciasFiltradas.map((denuncia) => {
-              const acaoAtiva = acaoEmAndamento.startsWith(denuncia.id);
-              const observacao = observacoes[denuncia.id] || "";
-              const menuAberto = menuDenunciaAbertoId === denuncia.id;
-              const denunciaArquivada = denuncia.arquivada;
-              const conteudoIndisponivel =
-                conteudoDenunciadoIndisponivel(denuncia);
-              const denunciaResolvidaComConteudoIndisponivel =
-                denuncia.status === "resolvida" && conteudoIndisponivel;
-              const totalReincidencias = denuncia.alvoAutorId
-                ? reincidenciasPorUsuario[denuncia.alvoAutorId] || 0
-                : 0;
+          {gruposDenuncias.length > 0 ? (
+            gruposDenuncias.map(({ chave, denuncias: grupo }) => {
+              const cartoes = grupo.map((denuncia) => {
+                const acaoAtiva = acaoEmAndamento.startsWith(denuncia.id);
+                const observacao = observacoes[denuncia.id] || "";
+                const menuAberto = menuDenunciaAbertoId === denuncia.id;
+                const denunciaArquivada = denuncia.arquivada;
+                const conteudoIndisponivel =
+                  conteudoDenunciadoIndisponivel(denuncia);
+                const denunciaResolvidaComConteudoIndisponivel =
+                  denuncia.status === "resolvida" && conteudoIndisponivel;
+                const totalReincidencias = denuncia.alvoAutorId
+                  ? reincidenciasPorUsuario[denuncia.alvoAutorId] || 0
+                  : 0;
 
+                return (
+                  <AdminComunidadeContentReportCard
+                    key={denuncia.id}
+                    denuncia={denuncia}
+                    acaoEmAndamento={acaoEmAndamento}
+                    acaoAtiva={acaoAtiva}
+                    observacao={observacao}
+                    menuAberto={menuAberto}
+                    denunciaArquivada={denunciaArquivada}
+                    conteudoIndisponivel={conteudoIndisponivel}
+                    denunciaResolvidaComConteudoIndisponivel={
+                      denunciaResolvidaComConteudoIndisponivel
+                    }
+                    totalReincidencias={totalReincidencias}
+                    onAlternarMenu={() => alternarMenuDenuncia(denuncia.id)}
+                    onFecharMenu={fecharMenuDenuncia}
+                    onArquivarDenuncia={(denunciaId) =>
+                      void arquivarDenuncia(denunciaId)
+                    }
+                    onRestaurarDenunciaArquivada={(denunciaId) =>
+                      void restaurarDenunciaArquivada(denunciaId)
+                    }
+                    onRemoverDenunciaResolvida={(denunciaId) =>
+                      void removerDenunciaResolvida(denunciaId)
+                    }
+                    onAtualizarStatus={(denunciaId, novoStatus) =>
+                      void atualizarStatusDenuncia(denunciaId, novoStatus)
+                    }
+                    onRemoverConteudoDenunciado={(denunciaAtual) =>
+                      void removerConteudoDenunciado(denunciaAtual)
+                    }
+                    onAlterarObservacao={(novoValor) =>
+                      setObservacoes((observacoesAtuais) => ({
+                        ...observacoesAtuais,
+                        [denuncia.id]: novoValor,
+                      }))
+                    }
+                  />
+                );
+              });
+
+              if (cartoes.length === 1) return cartoes[0];
+
+              const [alvo] = grupo;
               return (
-                <AdminComunidadeContentReportCard
-                  key={denuncia.id}
-                  denuncia={denuncia}
-                  acaoEmAndamento={acaoEmAndamento}
-                  acaoAtiva={acaoAtiva}
-                  observacao={observacao}
-                  menuAberto={menuAberto}
-                  denunciaArquivada={denunciaArquivada}
-                  conteudoIndisponivel={conteudoIndisponivel}
-                  denunciaResolvidaComConteudoIndisponivel={
-                    denunciaResolvidaComConteudoIndisponivel
-                  }
-                  totalReincidencias={totalReincidencias}
-                  onAlternarMenu={() => alternarMenuDenuncia(denuncia.id)}
-                  onFecharMenu={fecharMenuDenuncia}
-                  onArquivarDenuncia={(denunciaId) =>
-                    void arquivarDenuncia(denunciaId)
-                  }
-                  onRestaurarDenunciaArquivada={(denunciaId) =>
-                    void restaurarDenunciaArquivada(denunciaId)
-                  }
-                  onRemoverDenunciaResolvida={(denunciaId) =>
-                    void removerDenunciaResolvida(denunciaId)
-                  }
-                  onAtualizarStatus={(denunciaId, novoStatus) =>
-                    void atualizarStatusDenuncia(denunciaId, novoStatus)
-                  }
-                  onRemoverConteudoDenunciado={(denunciaAtual) =>
-                    void removerConteudoDenunciado(denunciaAtual)
-                  }
-                  onAlterarObservacao={(novoValor) =>
-                    setObservacoes((observacoesAtuais) => ({
-                      ...observacoesAtuais,
-                      [denuncia.id]: novoValor,
-                    }))
-                  }
-                />
+                <details key={chave} style={{ minWidth: 0 }}>
+                  <summary style={reportGroupSummaryStyle}>
+                    <strong>{rotuloTipoAlvoDenuncia(alvo.alvoTipo)}</strong>
+                    {" · "}
+                    <span>{grupo.length + " denúncias"}</span>
+                    <span style={reportGroupExcerptStyle}>
+                      {conteudoDenunciadoIndisponivel(alvo)
+                        ? "Conteúdo removido ou indisponível."
+                        : alvo.alvoResumo}
+                    </span>
+                  </summary>
+                  {cartoes}
+                </details>
               );
             })
-          ) : (
+          ) : denunciasPerfisFiltradas.length === 0 && !aguardandoPendencias && (
             <p
               style={{
                 margin: "10px 0 0",

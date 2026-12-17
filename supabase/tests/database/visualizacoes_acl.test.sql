@@ -1,12 +1,13 @@
 begin;
 
-select plan(14);
+select plan(20);
 
 select ok(
   has_function_privilege('service_role', assinatura, 'EXECUTE'),
   'servidor pode executar ' || assinatura
 ) from (values
   ('public.registrar_visualizacao_obra(uuid,text)'),
+  ('public.registrar_visualizacao_obra(uuid,text,text)'),
   ('public.registrar_visualizacao_capitulo(uuid,text)')
 ) as rpc(assinatura);
 
@@ -16,6 +17,7 @@ select ok(
 ) from (values ('anon'), ('authenticated')) as cliente(papel)
 cross join (values
   ('public.registrar_visualizacao_obra(uuid,text)'),
+  ('public.registrar_visualizacao_obra(uuid,text,text)'),
   ('public.registrar_visualizacao_capitulo(uuid,text)')
 ) as rpc(assinatura);
 
@@ -29,6 +31,7 @@ select ok(
   'PUBLIC nao pode executar ' || assinatura
 ) from (values
   ('public.registrar_visualizacao_obra(uuid,text)'),
+  ('public.registrar_visualizacao_obra(uuid,text,text)'),
   ('public.registrar_visualizacao_capitulo(uuid,text)')
 ) as rpc(assinatura);
 
@@ -40,6 +43,11 @@ cross join (values
   ('public.incrementar_visualizacao_obra(uuid)'),
   ('public.incrementar_visualizacao_capitulo(uuid)')
 ) as rpc(assinatura);
+
+select ok(
+  not has_column_privilege(papel, 'public.obra_visualizacoes_unicas', 'origem', 'SELECT'),
+  papel || ' não pode ler a origem em registros individuais'
+) from (values ('anon'), ('authenticated')) as cliente(papel);
 
 select * from finish();
 rollback;

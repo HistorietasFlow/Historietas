@@ -27,7 +27,9 @@ test("loader de denúncias de perfil preserva consultas, normalização e contex
     source,
     /"id, denunciante_id, denunciado_id, perfil_nome, perfil_url, motivo, descricao, status, criado_em, atualizado_em"/,
   );
-  assert.match(source, /order\("criado_em", \{ ascending: false \}\)/);
+  assert.match(source, /pendenciasMaisAntigas = false/);
+  assert.match(source, /pendenciasMaisAntigas \? consulta\.eq\("status", "pendente"\) : consulta/);
+  assert.match(source, /order\("criado_em", \{ ascending: pendenciasMaisAntigas \}\)/);
   assert.match(source, /limit\(200\)/);
   assert.match(source, /erroOpcionalIgnoravel\(denunciasErro\)/);
   assert.match(source, /return \[\];/);

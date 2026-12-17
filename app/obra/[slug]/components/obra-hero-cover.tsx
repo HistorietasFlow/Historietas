@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 
 import {
   coverArtStyle,
@@ -11,8 +10,6 @@ import {
 
 type ObraHeroCoverProps = {
   isDesktop: boolean;
-  href: string;
-  ariaLabel: string;
   capa: string;
   capaOtimizada: boolean;
   iniciais: string;
@@ -20,18 +17,14 @@ type ObraHeroCoverProps = {
 
 export default function ObraHeroCover({
   isDesktop,
-  href,
-  ariaLabel,
   capa,
   capaOtimizada,
   iniciais,
 }: ObraHeroCoverProps) {
   return (
-    <Link
-      href={href}
+    <div
       style={isDesktop ? desktopHeroCoverLinkStyle : heroCoverLinkStyle}
       data-obra-responsive="cover-link"
-      aria-label={ariaLabel}
     >
       <div
         style={isDesktop ? desktopCoverArtStyle : coverArtStyle}
@@ -55,6 +48,6 @@ export default function ObraHeroCover({
           <strong style={coverTitleStyle}>{iniciais}</strong>
         )}
       </div>
-    </Link>
+    </div>
   );
 }

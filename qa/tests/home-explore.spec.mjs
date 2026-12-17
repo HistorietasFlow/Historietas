@@ -268,15 +268,14 @@ test("Explorar busca no catálogo real e carrega a próxima página", async ({
     .poll(() => catalogLinks.count())
     .toBeGreaterThan(firstPageLinkCount);
 
+  const obraPaginada = page
+    .locator('a[href="/obra/qa-paginacao-obra-000600?origem_visualizacao=explorar"]')
+    .first();
   await search.fill("QA Paginação Obra 000600");
-  await expect(
-    page.locator('a[href="/obra/qa-paginacao-obra-000600"]').first(),
-  ).toBeVisible();
+  await expect(obraPaginada).toBeVisible();
 
   await search.fill("QA Paginações Obra 000600");
-  await expect(
-    page.locator('a[href="/obra/qa-paginacao-obra-000600"]').first(),
-  ).toBeVisible();
+  await expect(obraPaginada).toBeVisible();
 
   runtime.assertClean();
 });
@@ -365,7 +364,7 @@ test("Explorar encontra coleção pessoal fora da primeira página no desktop e 
       await modal.getByRole("button", { name: /^Na lista/ }).click();
 
       await expect(
-        page.locator(`a[href="/obra/${slug}"]`).first(),
+        page.locator(`a[href="/obra/${slug}?origem_visualizacao=explorar"]`).first(),
       ).toBeAttached();
       await expect(page).not.toHaveURL(/favoritas|colecao|obraId/);
     }

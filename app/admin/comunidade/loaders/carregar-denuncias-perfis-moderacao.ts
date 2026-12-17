@@ -26,13 +26,16 @@ export type DenunciaPerfilComContexto = DenunciaPerfil & {
   perfilHref: string;
 };
 
-export async function buscarDenunciasPerfisModeracao() {
-  const { data: denunciasResposta, error: denunciasErro } = await supabase
+export async function buscarDenunciasPerfisModeracao(pendenciasMaisAntigas = false) {
+  const consulta = supabase
     .from("denuncias_perfis")
     .select(
       "id, denunciante_id, denunciado_id, perfil_nome, perfil_url, motivo, descricao, status, criado_em, atualizado_em"
-    )
-    .order("criado_em", { ascending: false })
+    );
+  const denuncias = pendenciasMaisAntigas ? consulta.eq("status", "pendente") : consulta;
+  const { data: denunciasResposta, error: denunciasErro } = await denuncias
+    .order("criado_em", { ascending: pendenciasMaisAntigas })
+    .order("id", { ascending: pendenciasMaisAntigas })
     .limit(200);
 
   if (denunciasErro) {

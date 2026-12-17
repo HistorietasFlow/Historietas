@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Suspense, useRef, useState, type CSSProperties } from "react";
+import { Suspense, useCallback, useRef, useState, type CSSProperties } from "react";
 import { useEditarObraEditorial } from "./hooks/use-editar-obra-editorial";
+import { ClimaHistoriaField } from "../../components/ClimaHistoriaField";
+import { normalizarClimaHistoria, type ClimaHistoria } from "../../lib/climaHistoria";
 import { EditarObraEditorialField } from "./components/EditarObraEditorialField";
 import { historietasThemeCss, useHistorietasTheme } from "../../lib/historietasTheme";
 import { useHistorietasLanguage } from "../../components/HistorietasLanguageProvider";
 import { EditarObraAssetUploads } from "./components/EditarObraAssetUploads";
 import { EditarObraContentRatingField } from "./components/EditarObraContentRatingField";
+import { EditarObraDownloadOfflineField } from "./components/EditarObraDownloadOfflineField";
 import { EditarObraFormatGenreFields } from "./components/EditarObraFormatGenreFields";
 import { EditarObraIdentityFields } from "./components/EditarObraIdentityFields";
 import { EditarObraLanguageBridge } from "./components/EditarObraLanguageBridge";
@@ -38,6 +41,7 @@ import {
   titleHeaderStyle,
 } from "./styles/editar-obra-layout-styles";
 import type { AvisoConteudo18 } from "../../lib/historietasAdultContent";
+import { downloadsAtivos } from "../../lib/downloads-piloto";
 import { useEditarObraDesktopMode } from "./hooks/useEditarObraDesktopMode";
 import { useEditarObraInitialLoad } from "./hooks/use-editar-obra-initial-load";
 import { useEditarObraAssetActions } from "./hooks/use-editar-obra-asset-actions";
@@ -81,6 +85,13 @@ function EditarObraPageContent() {
   const [autor, setAutor] = useState("");
   const [nomeAutorProfile, setNomeAutorProfile] = useState("");
   const [genero, setGenero] = useState("");
+  const [climaHistoria, setClimaHistoria] = useState<ClimaHistoria | "">("");
+  const [climaOriginal, setClimaOriginal] = useState<ClimaHistoria | "">("");
+  const carregarClima = useCallback((valor: unknown) => {
+    const clima = normalizarClimaHistoria(valor);
+    setClimaHistoria(clima);
+    setClimaOriginal(clima);
+  }, []);
   const [generoPersonalizado, setGeneroPersonalizado] = useState("");
   const [formato, setFormato] = useState("");
   const [formatoPersonalizado, setFormatoPersonalizado] = useState("");
@@ -109,6 +120,7 @@ function EditarObraPageContent() {
 
   useEditarObraInitialLoad({
     iniciarCargaEditorial: editorial.iniciarCarga,
+    onCarregarClima: carregarClima,
     router,
     setObraId,
     setUsuarioIdLogado,
@@ -227,6 +239,8 @@ function EditarObraPageContent() {
   });
 
   const { salvarEdicao } = useEditarObraSaveAction({
+    climaHistoria: climaHistoria !== climaOriginal ? climaHistoria || null : undefined,
+    onClimaSalvo: setClimaOriginal,
     editorial,
     router,
     processando,
@@ -368,6 +382,14 @@ function EditarObraPageContent() {
             />
 
             <EditarObraEditorialField editorial={editorial} idioma={language} processando={processando} onAlterar={marcarAlteracao} />
+            <ClimaHistoriaField id="editar-clima-historia" idioma={language} value={climaHistoria}
+              disabled={processando} onChange={(valor) => {
+                setClimaHistoria(valor);
+                marcarAlteracao();
+              }} />
+            {downloadsAtivos && (
+              <EditarObraDownloadOfflineField key={obraId} obraId={obraId} idioma={language} />
+            )}
 
             <EditarObraTagField
               usarTagPersonalizada={usarTagPersonalizada}

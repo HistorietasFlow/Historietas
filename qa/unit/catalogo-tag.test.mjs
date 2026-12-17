@@ -9,6 +9,7 @@ function carregar(arquivo, deps = {}) {
   const codigo = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
   const modulo = { exports: {} };
   new Function("module", "exports", "require", codigo)(modulo, modulo.exports, (nome) => {
+    if (nome === "./climaHistoria") return loadApplicationModule("lib/climaHistoria.ts");
     if (nome === "./statusEditorial") return loadApplicationModule("lib/statusEditorial.ts");
     if (nome === "./catalogo-palavras") return loadApplicationModule("lib/catalogo-palavras.ts");
     assert.ok(nome in deps, `Import inesperado: ${nome}`);

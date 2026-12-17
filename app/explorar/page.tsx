@@ -1,8 +1,11 @@
 "use client";
 
+import { LeitorDaPrevia } from "./components/explorar-previa";
+
 import { useRouter } from "next/navigation";
 import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { useHistorietasLanguage } from "../../components/HistorietasLanguageProvider";
+import { normalizarClimaHistoria } from "../../lib/climaHistoria";
 import { filtroStatusEditorial } from "../../lib/statusEditorial";
 import { INTERVALO_PALAVRAS_VAZIO, validarIntervaloPalavras, type IntervaloPalavrasTexto } from "../../lib/catalogo-palavras";
 import { textosFiltroPalavras } from "./lib/explorar-word-filter-text";
@@ -27,6 +30,7 @@ import { ExplorarCategoriesBar } from "./components/explorar-categories-bar";
 import { ExplorarActiveCatalogFilters } from "./components/explorar-active-catalog-filters";
 import { ExplorarDesktopHeader } from "./components/explorar-desktop-header";
 import { ExplorarMobileHeader } from "./components/explorar-mobile-header";
+import { ExplorarNovasVozes } from "./components/explorar-novas-vozes";
 import { ExplorarCreativeWorkSections } from "./components/explorar-creative-work-sections";
 import { ExplorarGenreWorkSections } from "./components/explorar-genre-work-sections";
 import { ExplorarFilteredWorksSection } from "./components/explorar-filtered-works-section";
@@ -48,7 +52,8 @@ import { categorias } from "./lib/explorar-categories";
 import { criarTextoBotaoFiltrosAvancadosExplorar } from "./lib/explorar-filter-button-label";
 import { criarLoginHrefExplorar } from "./lib/explorar-login-route-utils";
 import {
-  atualizarUrlExplorar,
+  atualizarUrlExplorar as sincronizarUrlExplorar,
+  type FiltrosCompartilhaveisExplorar,
   FILTROS_COMPARTILHAVEIS_EXPLORAR_PADRAO,
 } from "./lib/explorar-page-route-utils";
 import { possuiObrasPublicadasExplorar } from "./lib/explorar-published-state";
@@ -79,6 +84,7 @@ import { explorarBuscaToggleCss } from "./lib/explorar-search-toggle-css";
 import {
   criarSearchBoxStyle,
   criarDesktopSearchBoxStyle,
+  explorarModalClearButtonStyle,
   pageStyle,
   criarExplorarPageStyle,
   containerStyle,
@@ -166,10 +172,12 @@ export default function ExplorarPage() {
     setFiltroTag,
     tagExcluida,
     generoExcluido,
+    clima,
     statusEditorial,
     setTagExcluida,
     setGeneroExcluido,
     setStatusEditorial,
+    setClima,
     notaMinima,
     setNotaMinima,
     filtroClassificacao,
@@ -235,6 +243,7 @@ export default function ExplorarPage() {
     setTagExcluida,
     setGeneroExcluido,
     setStatusEditorial,
+    setClima,
     setNotaMinima,
     setUsuarioLogado,
     setObrasLocais,
@@ -268,6 +277,7 @@ export default function ExplorarPage() {
     setTagExcluida,
     setGeneroExcluido,
     setStatusEditorial,
+    setClima,
     setNotaMinima,
   });
 
@@ -278,7 +288,7 @@ export default function ExplorarPage() {
   });
 
   const termoBusca = normalizarTexto(busca);
-  const { consultaCatalogoPersonalizada, carregarMaisObrasCatalogo, notaMinimaVerificada, tagExcluidaVerificada, generoExcluidoVerificado, statusEditorialVerificado, palavrasVerificadas } =
+  const { consultaCatalogoPersonalizada, carregarMaisObrasCatalogo, notaMinimaVerificada, tagExcluidaVerificada, generoExcluidoVerificado, statusEditorialVerificado, climaVerificado, palavrasVerificadas } =
     useExplorarCatalogQuery({
       modoConteudo,
       busca,
@@ -289,6 +299,7 @@ export default function ExplorarPage() {
       tagExcluida: modoConteudo === "obras" ? normalizarTagCatalogo(tagExcluida) : "",
       generoExcluido: modoConteudo === "obras" ? normalizarGeneroExcluido(generoExcluido) : "",
       statusEditorial: modoConteudo === "obras" ? filtroStatusEditorial(statusEditorial) : "",
+      clima: modoConteudo === "obras" ? clima : "",
       palavrasMinimas: intervaloPalavras.minimo,
       palavrasMaximas: intervaloPalavras.maximo,
       notaMinima,
@@ -337,6 +348,7 @@ export default function ExplorarPage() {
   const tagExcluidaAtiva = modoConteudo === "obras" && Boolean(normalizarTagCatalogo(tagExcluida));
   const generoExcluidoAtivo = modoConteudo === "obras" && Boolean(normalizarGeneroExcluido(generoExcluido));
   const statusEditorialAtivo = modoConteudo === "obras" && Boolean(filtroStatusEditorial(statusEditorial));
+  const climaAtivo = modoConteudo === "obras" && Boolean(clima);
   const notaMinimaAtiva = notaMinima !== null;
   const palavrasAtivas = modoConteudo === "obras" && (intervaloPalavras.minimo !== "" || intervaloPalavras.maximo !== "");
   const palavrasInvalidas = palavrasAtivas && !validarIntervaloPalavras(intervaloPalavras).valido;
@@ -382,8 +394,9 @@ export default function ExplorarPage() {
       categoriaSelecionada,
       termoBusca,
       statusEditorial: modoConteudo === "obras" ? statusEditorial : "",
+      clima: modoConteudo === "obras" ? clima : "",
       palavrasAtivas,
-      obraIdsBuscaRemota: palavrasVerificadas && notaMinimaVerificada && tagExcluidaVerificada && generoExcluidoVerificado && statusEditorialVerificado ? obraIdsBuscaRemota : null,
+      obraIdsBuscaRemota: palavrasVerificadas && notaMinimaVerificada && tagExcluidaVerificada && generoExcluidoVerificado && statusEditorialVerificado && climaVerificado ? obraIdsBuscaRemota : null,
       notaMinima,
       tagExcluida: modoConteudo === "obras" ? tagExcluida : "",
       generoExcluido: modoConteudo === "obras" ? generoExcluido : "",
@@ -398,6 +411,8 @@ export default function ExplorarPage() {
     tagExcluidaVerificada,
     generoExcluidoVerificado,
     statusEditorialVerificado,
+    climaVerificado,
+    clima,
     palavrasAtivas,
     palavrasVerificadas,
     tagExcluida,
@@ -500,6 +515,7 @@ export default function ExplorarPage() {
       tagExcluida: modoConteudo === "obras" ? normalizarTagCatalogo(tagExcluida) : "",
       generoExcluido: modoConteudo === "obras" ? normalizarGeneroExcluido(generoExcluido) : "",
       statusEditorial: modoConteudo === "obras" ? filtroStatusEditorial(statusEditorial) : "",
+      clima: modoConteudo === "obras" ? clima : "",
       notaMinima,
       palavrasAtivas,
       filtroClassificacao,
@@ -517,6 +533,7 @@ export default function ExplorarPage() {
     tagExcluida: modoConteudo === "obras" ? normalizarTagCatalogo(tagExcluida) : "",
     generoExcluido: modoConteudo === "obras" ? normalizarGeneroExcluido(generoExcluido) : "",
     statusEditorial: modoConteudo === "obras" ? filtroStatusEditorial(statusEditorial) : "",
+    clima: modoConteudo === "obras" ? clima : "",
     notaMinima,
     palavrasAtivas,
     filtroClassificacao,
@@ -532,6 +549,13 @@ export default function ExplorarPage() {
 
   const temaPagina = criarTemaPaginaVisualExplorar();
 
+  function atualizarUrlExplorar(
+    filtros: FiltrosCompartilhaveisExplorar,
+    historico?: "push" | "replace",
+  ) {
+    sincronizarUrlExplorar({ clima, ...filtros }, historico);
+  }
+
   function selecionarModoConteudo(modo: ModoConteudoExplorar) {
     setModoConteudo(modo);
     setCategoriaSelecionada("");
@@ -544,7 +568,8 @@ export default function ExplorarPage() {
       setFiltroClassificacao("todos");
       setTagExcluida("");
       setGeneroExcluido("");
-    setStatusEditorial("");
+      setStatusEditorial("");
+      setClima("");
       setNotaMinima(null);
       if (ordenacaoPorCapitulosAtiva) {
         setOrdenacao("relevancia");
@@ -704,6 +729,16 @@ export default function ExplorarPage() {
     });
   }
 
+  function selecionarClima(valor: string) {
+    const novoClima = normalizarClimaHistoria(valor);
+    setClima(novoClima);
+    atualizarUrlExplorar({
+      modoConteudo, categoriaSelecionada, busca, ordenacao, filtroFormato,
+      filtroTag, notaMinima, generoExcluido, tagExcluida, statusEditorial, clima: novoClima,
+      ...palavrasCompartilhadas,
+    });
+  }
+
   function selecionarNotaMinimaExplorar(valor: string) {
     const nota = normalizarNotaMinimaCatalogo(valor);
     setNotaMinima(nota);
@@ -714,30 +749,33 @@ export default function ExplorarPage() {
     });
   }
 
-  function selecionarGeneroExcluidoExplorar(valor: string) {
-    const genero = normalizarGeneroExcluido(valor);
+  function atualizarExclusoesExplorar(genero: string, tag: string, historico: "push" | "replace" = "push") {
     setGeneroExcluido(genero);
-    atualizarUrlExplorar({
-      modoConteudo, categoriaSelecionada, busca, ordenacao, filtroFormato,
-      filtroTag, notaMinima, tagExcluida, statusEditorial, generoExcluido: genero,
-      ...palavrasCompartilhadas,
-    });
-  }
-
-  function selecionarTagExcluidaExplorar(tag: string) {
     setTagExcluida(tag);
     atualizarUrlExplorar({
       modoConteudo, categoriaSelecionada, busca, ordenacao, filtroFormato,
-      filtroTag, notaMinima, generoExcluido, statusEditorial, tagExcluida: tag,
+      filtroTag, notaMinima, statusEditorial, generoExcluido: genero, tagExcluida: tag,
       ...palavrasCompartilhadas,
-    }, "replace");
+    }, historico);
   }
 
-  function aplicarIntervaloPalavras(intervalo: IntervaloPalavrasTexto) {
+  function selecionarGeneroExcluidoExplorar(valor: string) {
+    atualizarExclusoesExplorar(normalizarGeneroExcluido(valor), tagExcluida);
+  }
+
+  function selecionarTagExcluidaExplorar(tag: string) {
+    atualizarExclusoesExplorar(generoExcluido, tag, "replace");
+  }
+
+  function aplicarIntervaloPalavras(
+    intervalo: IntervaloPalavrasTexto,
+    novoStatusEditorial = statusEditorial,
+  ) {
     if (!validarIntervaloPalavras(intervalo).valido) return;
     setIntervaloPalavras(intervalo);
+    setStatusEditorial(novoStatusEditorial);
     atualizarUrlExplorar({ modoConteudo, categoriaSelecionada, busca, ordenacao, filtroFormato,
-      filtroTag, tagExcluida, generoExcluido, statusEditorial, notaMinima,
+      filtroTag, tagExcluida, generoExcluido, statusEditorial: novoStatusEditorial, notaMinima,
       palavrasMinimas: intervalo.minimo, palavrasMaximas: intervalo.maximo });
   }
 
@@ -768,7 +806,8 @@ export default function ExplorarPage() {
     setFiltroTag("");
     setTagExcluida("");
     setGeneroExcluido("");
-      setStatusEditorial("");
+    setStatusEditorial("");
+    setClima("");
     setNotaMinima(null);
     setFiltroClassificacao("todos");
     setFiltroCapitulos("todos");
@@ -778,7 +817,7 @@ export default function ExplorarPage() {
     setMostrarConfirmacaoConteudo18(false);
     setConfirmouIdadeConteudo18(false);
     setMostrarFiltrosAvancados(false);
-    atualizarUrlExplorar(FILTROS_COMPARTILHAVEIS_EXPLORAR_PADRAO);
+    sincronizarUrlExplorar(FILTROS_COMPARTILHAVEIS_EXPLORAR_PADRAO);
   }
 
   if (!dadosExplorarCarregados) {
@@ -795,6 +834,7 @@ export default function ExplorarPage() {
   }
 
   return (
+    <LeitorDaPrevia.Provider value={usuarioIdExplorar}>
     <main style={criarExplorarPageStyle(pageThemeStyle)}>
       <style>{`${themePageCss}${historietasThemeCss}`}</style>
       <style>{explorarBuscaToggleCss}</style>
@@ -842,15 +882,34 @@ export default function ExplorarPage() {
 
         </section>
 
+        {modoConteudo === "obras" && (
+          <button
+            type="button"
+            style={{
+              ...explorarModalClearButtonStyle,
+              width: "fit-content",
+              padding: "0 16px",
+              margin: "0 0 10px",
+            }}
+            onClick={() => aplicarIntervaloPalavras({ minimo: "", maximo: "20000" }, "concluida")}
+          >
+            {traduzirTextoExplorar("Curtas e concluídas", language)}
+          </button>
+        )}
+
         <ExplorarActiveCatalogFilters
           language={language}
           modoConteudo={modoConteudo}
+          categoriaSelecionada={categoriaSelecionada}
+          onSelecionarCategoria={selecionarCategoria}
           filtroFormato={filtroFormato}
           filtroTag={filtroTag}
           tagExcluida={tagExcluida}
           generoExcluido={generoExcluido}
           statusEditorial={statusEditorial}
           onSelecionarStatusEditorial={selecionarStatusEditorialExplorar}
+          clima={clima}
+          onSelecionarClima={selecionarClima}
           notaMinima={notaMinima}
           intervaloPalavras={intervaloPalavras}
           onAplicarPalavras={aplicarIntervaloPalavras}
@@ -891,8 +950,12 @@ export default function ExplorarPage() {
               onSelecionarTag={selecionarTagExplorar}
               tagExcluida={tagExcluida}
               generoExcluido={generoExcluido}
+              usuarioId={usuarioLogado ? usuarioIdExplorar : ""}
+              onReaplicarExclusoes={atualizarExclusoesExplorar}
               statusEditorial={statusEditorial}
               onSelecionarStatusEditorial={selecionarStatusEditorialExplorar}
+              clima={clima}
+              onSelecionarClima={selecionarClima}
               onSelecionarTagExcluida={selecionarTagExcluidaExplorar}
               onSelecionarGeneroExcluido={selecionarGeneroExcluidoExplorar}
               notaMinima={notaMinima}
@@ -937,15 +1000,21 @@ export default function ExplorarPage() {
           !tagExcluidaAtiva &&
           !generoExcluidoAtivo &&
           !statusEditorialAtivo &&
+          !climaAtivo &&
           !palavrasAtivas &&
           !notaMinimaAtiva &&
           !ordenacaoPorCapitulosAtiva &&
           !filtroColecaoAtivo && (
-            <ExplorarCreativeWorkSections
-              secoes={secoesCriativasObras}
-              isDesktop={isDesktop}
-              tema={temaPagina}
-            />
+            <>
+              {!filtroConteudo18Ativo && <ExplorarNovasVozes key={usuarioIdExplorar} leitor={usuarioIdExplorar} isDesktop={isDesktop} tema={temaPagina} />}
+              <ExplorarCreativeWorkSections
+                secoes={secoesCriativasObras}
+                leitor={usuarioIdExplorar}
+                mostrarRecomendacoes={!filtroConteudo18Ativo}
+                isDesktop={isDesktop}
+                tema={temaPagina}
+              />
+            </>
           )}
 
         {modoConteudo === "obras" &&
@@ -956,6 +1025,7 @@ export default function ExplorarPage() {
           !tagExcluidaAtiva &&
           !generoExcluidoAtivo &&
           !statusEditorialAtivo &&
+          !climaAtivo &&
           !palavrasAtivas &&
           !notaMinimaAtiva &&
           !ordenacaoPorCapitulosAtiva &&
@@ -973,7 +1043,7 @@ export default function ExplorarPage() {
             filtroFormatoAtivo ||
             filtroTagAtivo ||
             tagExcluidaAtiva ||
-            generoExcluidoAtivo || statusEditorialAtivo ||
+            generoExcluidoAtivo || statusEditorialAtivo || climaAtivo ||
             palavrasAtivas ||
             notaMinimaAtiva ||
             ordenacaoPorCapitulosAtiva ||
@@ -1067,13 +1137,13 @@ export default function ExplorarPage() {
           />
         )}
 
-        {!palavrasInvalidas && (palavrasAtivas || notaMinimaAtiva || tagExcluidaAtiva || generoExcluidoAtivo || statusEditorialAtivo) && (!palavrasVerificadas || !notaMinimaVerificada || !tagExcluidaVerificada || !generoExcluidoVerificado || !statusEditorialVerificado || obraIdsBuscaRemota === null) &&
+        {!palavrasInvalidas && (palavrasAtivas || notaMinimaAtiva || tagExcluidaAtiva || generoExcluidoAtivo || statusEditorialAtivo || climaAtivo) && (!palavrasVerificadas || !notaMinimaVerificada || !tagExcluidaVerificada || !generoExcluidoVerificado || !statusEditorialVerificado || !climaVerificado || obraIdsBuscaRemota === null) &&
           !erroCatalogoExplorar && !erroColecoesExplorar && (
             <p role="status">{traduzirTextoExplorar(notaMinimaAtiva ? "Consultando avaliações" : "Carregando Explorar", language)}</p>
         )}
 
         {totalResultados === 0 &&
-          !((palavrasAtivas || notaMinimaAtiva || tagExcluidaAtiva || generoExcluidoAtivo || statusEditorialAtivo) && (!palavrasVerificadas || !notaMinimaVerificada || !tagExcluidaVerificada || !generoExcluidoVerificado || !statusEditorialVerificado || obraIdsBuscaRemota === null)) &&
+          !((palavrasAtivas || notaMinimaAtiva || tagExcluidaAtiva || generoExcluidoAtivo || statusEditorialAtivo || climaAtivo) && (!palavrasVerificadas || !notaMinimaVerificada || !tagExcluidaVerificada || !generoExcluidoVerificado || !statusEditorialVerificado || !climaVerificado || obraIdsBuscaRemota === null)) &&
           !erroCatalogoExplorar &&
           !erroColecoesExplorar &&
           (!filtroColecaoAtivo || colecoesCarregadas) && (
@@ -1084,5 +1154,6 @@ export default function ExplorarPage() {
         )}
       </section>
     </main>
+    </LeitorDaPrevia.Provider>
   );
 }

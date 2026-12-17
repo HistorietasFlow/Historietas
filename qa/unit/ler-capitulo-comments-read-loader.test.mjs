@@ -94,9 +94,9 @@ test("a movimentação preserva literalmente o corpo dos helpers e das consultas
   const corpo = fonte.slice(fonte.indexOf("export function obterTextoRegistroLeitor("))
     .replace("export function obterTextoRegistroLeitor(", "function obterTextoRegistroLeitor(")
     .replace("export async function carregarPerfilComentarioLeitor(", "async function carregarPerfilComentarioLeitor(")
-    .replace(/export async function carregarComentariosCapituloSupabase\(\n  capituloId: string,\n  usuarioLogadoId: string,\n  \{[\s\S]*?TABELA_COMENTARIOS_CAPITULOS_CURTIDAS: "comentarios_capitulos_curtidas";\n  \},\n\)/, "async function carregarComentariosCapituloSupabase(\n  capituloId: string,\n  usuarioLogadoId: string,\n)")
+    .replace(/export async function carregarComentariosCapituloSupabase\(\n  capituloId: string,\n  usuarioLogadoId: string,\n  \{[\s\S]*?TABELA_COMENTARIOS_CAPITULOS_CURTIDAS: "comentarios_capitulos_curtidas";\n    propagarFalha\?: boolean;\n  \},\n\)/, "async function carregarComentariosCapituloSupabase(\n  capituloId: string,\n  usuarioLogadoId: string,\n)")
     .trimEnd();
-  assert.equal(createHash("sha256").update(corpo).digest("hex"), "42c4e3d4240f6ff33a14f5a6ff87482137cba88eec5117044efaa57a891ddede");
+  assert.equal(createHash("sha256").update(corpo).digest("hex"), "fe008a5515e6a171b4e70548b3c708c45f9f7a71862207b5066a68c89575d914");
   assert.match(
     pagina,
     /import \{[\s\S]*?carregarPerfilComentarioLeitor,[\s\S]*?obterTextoRegistroLeitor,[\s\S]*?\} from "\.\/lib\/ler-capitulo-comments-read-loader";/,
@@ -186,6 +186,14 @@ test("fallbacks de consulta mantêm ordem e falha total retorna lista vazia", as
   const erro = criarCenario({ falhasComentarios: 4 });
   assert.deepEqual(await loader.carregarComentariosCapituloSupabase("cap", "", opcoes()), []);
   assert.equal(erro.consultas.length, 4);
+});
+
+test("o painel da obra distingue uma falha de um capítulo sem comentários", async () => {
+  const opcoesPainel = { ...opcoes(), propagarFalha: true };
+  criarCenario();
+  assert.deepEqual(await loader.carregarComentariosCapituloSupabase("cap", "", opcoesPainel), []);
+  criarCenario({ falhasComentarios: 4 });
+  await assert.rejects(loader.carregarComentariosCapituloSupabase("cap", "", opcoesPainel), /schema antigo/);
 });
 
 test("falhas de perfil, autenticação e curtidas não impedem comentários", async () => {

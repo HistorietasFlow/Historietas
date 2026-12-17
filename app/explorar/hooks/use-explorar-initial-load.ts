@@ -18,7 +18,8 @@ import {
   carregarObrasPublicadasSupabase,
 } from "../lib/explorar-remote-loader";
 import type { OrdenacaoExplorar } from "../lib/explorar-derived-utils";
-import { lerFiltrosCompartilhaveisExplorar } from "../lib/explorar-page-route-utils";
+import { criarUrlExplorar, lerFiltrosCompartilhaveisExplorar } from "../lib/explorar-page-route-utils";
+import { lerExclusoesSalvas } from "../lib/explorar-saved-exclusions";
 import type { ErroCatalogoExplorar } from "./use-explorar-catalog-pagination-state";
 
 type OpcoesCarregamentoInicialExplorar = {
@@ -33,6 +34,7 @@ type OpcoesCarregamentoInicialExplorar = {
   setFiltroTag: Dispatch<SetStateAction<string>>;
   setTagExcluida: Dispatch<SetStateAction<string>>;
   setStatusEditorial: Dispatch<SetStateAction<string>>;
+  setClima: Dispatch<SetStateAction<string>>;
   setGeneroExcluido: Dispatch<SetStateAction<string>>;
   setNotaMinima: Dispatch<SetStateAction<number | null>>;
   setUsuarioLogado: Dispatch<SetStateAction<boolean>>;
@@ -61,6 +63,7 @@ export function useExplorarInitialLoad(opcoes: OpcoesCarregamentoInicialExplorar
       setTagExcluida,
       setGeneroExcluido,
       setStatusEditorial,
+      setClima,
       setNotaMinima,
       setUsuarioLogado,
       setObrasLocais,
@@ -73,6 +76,7 @@ export function useExplorarInitialLoad(opcoes: OpcoesCarregamentoInicialExplorar
     let cancelado = false;
 
     async function carregarExplorar() {
+      const hrefInicial = window.location.href;
       const filtrosCompartilhaveis = lerFiltrosCompartilhaveisExplorar(
         window.location.search,
       );
@@ -88,6 +92,7 @@ export function useExplorarInitialLoad(opcoes: OpcoesCarregamentoInicialExplorar
       setTagExcluida(filtrosCompartilhaveis.tagExcluida || "");
       setGeneroExcluido(filtrosCompartilhaveis.generoExcluido || "");
       setStatusEditorial(filtrosCompartilhaveis.statusEditorial || "");
+      setClima(filtrosCompartilhaveis.clima || "");
       setNotaMinima(filtrosCompartilhaveis.notaMinima ?? null);
 
       try {
@@ -128,9 +133,27 @@ export function useExplorarInitialLoad(opcoes: OpcoesCarregamentoInicialExplorar
           setObrasLocais(obrasNormalizadas);
         }
 
+        if (!cancelado && userIdAtual && window.location.href === hrefInicial &&
+          criarUrlExplorar(filtrosCompartilhaveis) === "/explorar") {
+          const salvas = lerExclusoesSalvas(userIdAtual);
+          if (salvas?.aplicarAoAbrir) {
+            const sessaoAtual = await supabase.auth.getSession().catch(() => null);
+            if (!cancelado && sessaoAtual?.data.session?.user.id === userIdAtual &&
+              window.location.href === hrefInicial) {
+              const url = new URL(hrefInicial);
+              if (salvas.genero) url.searchParams.set("generoExcluido", salvas.genero);
+              if (salvas.tag) url.searchParams.set("tagExcluida", salvas.tag);
+              window.history.replaceState(null, "", url);
+              setGeneroExcluido(salvas.genero);
+              setTagExcluida(salvas.tag);
+              return;
+            }
+          }
+        }
+
         // The query hook owns the filtered request. Do not fetch the broad initial
         // selection first (nor any selection for an invalid shared interval).
-        if (intervalo.minimo !== "" || intervalo.maximo !== "") return;
+        if (filtrosCompartilhaveis.clima || intervalo.minimo !== "" || intervalo.maximo !== "") return;
         const resultadoCatalogo = await carregarObrasPublicadasSupabase(
           obrasNormalizadas,
           userIdAtual

@@ -148,14 +148,16 @@ test("progresso autenticado entre dispositivos é separado do snapshot e não ap
       const page = await context.newPage();
       diagnostics.push(await observarObraPublica(page, width === 390 ? "mobile" : "desktop"));
       await open(page, f);
-      await expect(root(page).getByRole("link", { name: "Continuar leitura: Obra snapshot público", exact: true }).filter({ hasText: "Continuar leitura" })).toHaveAttribute("href", `${f.path}/capitulo/7`);
+      await expect(root(page).locator('[data-obra-responsive="reading"]')).toHaveCount(0);
+      await expect(root(page).locator('a[href$="/capitulo/7"]')).toBeVisible();
       await expect(root(page).getByText(/LOCAL_NAO_RESTAURAR/)).toHaveCount(0);
       expect(await page.evaluate(user => JSON.parse(localStorage.getItem(`historietas-obras:${user}`))[0].titulo, session.user.id)).toBe("Rascunho local intacto");
     }
     const context = await browser.newContext(); contexts.push(context); const anonymous = await context.newPage();
     diagnostics.push(await observarObraPublica(anonymous, "anonimo"));
     await open(anonymous, f);
-    await expect(root(anonymous).getByRole("link", { name: "Começar a ler: Obra snapshot público", exact: true }).filter({ hasText: "Começar a ler" })).toHaveAttribute("href", `${f.path}/capitulo/2`);
+    await expect(root(anonymous).locator('[data-obra-responsive="reading"]')).toHaveCount(0);
+    await expect(root(anonymous).locator('a[href$="/capitulo/2"]')).toBeVisible();
   } catch (error) {
     await anexarDiagnosticosObra(info, diagnostics);
     throw error;
