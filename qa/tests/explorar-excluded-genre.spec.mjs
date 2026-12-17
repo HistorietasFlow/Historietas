@@ -144,7 +144,10 @@ for (const [dispositivo, viewport] of [
     await consultaFiltrada;
     await expect(page.getByRole("status", { name: "Carregando Explorar", exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Obra Pública E2E", exact: true })).toHaveCount(0);
-    await expect(page.getByText("PUBLIQUE SUA HISTÓRIA", { exact: true })).toBeVisible();
+    const vazio = page.getByRole("status").filter({ hasText: "Nenhuma obra encontrada" });
+    await expect(vazio).toBeVisible();
+    await expect(vazio).toContainText("Tente outro termo ou revise os filtros.");
+    await expect(page.getByText("PUBLIQUE SUA HISTÓRIA", { exact: true })).toHaveCount(0);
     const dialogo = await abrirFiltros(page);
     await dialogo.getByRole("combobox", { name: "Excluir gênero", exact: true }).selectOption("");
     await page.keyboard.press("Escape");
@@ -152,6 +155,15 @@ for (const [dispositivo, viewport] of [
     await expect(page.getByRole("link", { name: "Obra Pública E2E", exact: true })).toBeVisible();
     await page.goBack();
     await expect(page.getByRole("link", { name: "Obra Pública E2E", exact: true })).toHaveCount(0);
+    await expect(vazio).toBeVisible();
+
+    const semBusca = page.waitForResponse(r => r.url().endsWith("/rpc/listar_obras_catalogo")
+      && r.request().postDataJSON()?.p_genero_excluido === "fantasia"
+      && !r.request().postDataJSON()?.p_busca && r.ok());
+    await page.goto("/explorar?categoria=Fantasia&generoExcluido=fantasia");
+    await semBusca;
     await expect(page.getByText("PUBLIQUE SUA HISTÓRIA", { exact: true })).toBeVisible();
+    await expect(vazio).toHaveCount(0);
+    await expect(page.getByText("Tente outro termo ou revise os filtros.", { exact: true })).toHaveCount(0);
   });
 }
