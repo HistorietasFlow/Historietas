@@ -45,9 +45,11 @@ export type TemaCategoriaExplorar = {
 };
 
 export function EstadoVazioExplorar({
+  buscaDeObras,
   possuiObrasPublicadas,
   modoConteudo,
 }: {
+  buscaDeObras: boolean;
   possuiObrasPublicadas: boolean;
   modoConteudo: ModoConteudoExplorar;
 }) {
@@ -55,12 +57,13 @@ export function EstadoVazioExplorar({
   const titulo =
     modoConteudo === "autores"
       ? "Nenhum autor encontrado"
-      : possuiObrasPublicadas
+      : buscaDeObras || possuiObrasPublicadas
         ? "Nenhuma obra encontrada"
         : "PUBLIQUE SUA HISTÓRIA";
 
   return (
     <p
+      role={buscaDeObras ? "status" : undefined}
       style={{
         margin: "10px 0 0",
         color: "#FFFFFF",
@@ -70,6 +73,11 @@ export function EstadoVazioExplorar({
       }}
     >
       {traduzirTextoExplorar(titulo, language)}
+      {buscaDeObras && (
+        <span style={{ display: "block", marginTop: 6, fontWeight: 500 }}>
+          {traduzirTextoExplorar("Tente outro termo ou revise os filtros.", language)}
+        </span>
+      )}
     </p>
   );
 }

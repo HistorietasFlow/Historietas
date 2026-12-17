@@ -31,10 +31,12 @@ test("aviso diferencia indisponibilidade com e sem dados e oferece retry acessí
 });
 
 test("página não apresenta falha como catálogo vazio e repete só a operação necessária", () => {
-  assert.match(pagina, /\{erroCatalogoExplorar && \(/);
-  assert.match(pagina, /possuiDados=\{obrasLocais\.length > 0\}/);
+  assert.match(pagina, /!palavrasInvalidas && \(erroCatalogoExplorar \|\| erroColecoesExplorar\) && \(\s*<ExplorarCatalogErrorNotice/);
+  assert.match(pagina, /possuiDados=\{!palavrasAtivas && obrasLocais\.length > 0\}/);
   assert.match(pagina, /onTentarNovamente=\{tentarCarregarCatalogoNovamente\}/);
-  assert.match(pagina, /totalResultados === 0 && !erroCatalogoExplorar/);
+  const vazio = pagina.slice(pagina.indexOf("{totalResultados === 0"), pagina.indexOf("<EstadoVazioExplorar"));
+  assert.match(vazio, /!buscaDeObras \|\| \(buscaVerificada && !carregandoMaisCatalogo\)/);
+  assert.match(vazio, /!erroCatalogoExplorar &&\s*!erroColecoesExplorar/);
   assert.match(
     pagina,
     /if \(erroCatalogoExplorar === "paginacao"\) \{\s*void carregarMaisObrasCatalogo\(\);\s*return;/,

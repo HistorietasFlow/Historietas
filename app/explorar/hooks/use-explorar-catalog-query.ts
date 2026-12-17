@@ -297,7 +297,7 @@ export function useExplorarCatalogQuery({
           paginaConfirmadaRef.current = resultado.pagina && !resultado.falhaTemporaria
             ? { consulta: consultaCatalogoAtual, colecao: filtroColecaoCatalogo,
                 usuarioId, cursor: resultado.pagina.proximoCursor } : null;
-          setConsultaFiltrosConfirmada(exigeConfirmacao && resultado.pagina && !resultado.falhaTemporaria
+          setConsultaFiltrosConfirmada((termoBusca || exigeConfirmacao) && resultado.pagina && !resultado.falhaTemporaria
             ? { consulta: consultaCatalogoAtual, usuarioId: usuarioIdExplorar,
                 colecao: filtroColecaoCatalogo, retry: versaoRetryCatalogo } : null);
           setObrasLocais(resultado.obras);
@@ -438,6 +438,7 @@ export function useExplorarCatalogQuery({
     dadosExplorarCarregados && (!filtroColecaoCatalogo || colecoesCarregadas);
 
   return { consultaCatalogoPersonalizada, carregarMaisObrasCatalogo,
+    buscaVerificada: filtrosConfirmados,
     palavrasVerificadas: !palavrasAtivas || (!intervaloInvalido && filtrosConfirmados),
     statusEditorialVerificado: !statusEditorial || modoConteudo !== "obras" || filtrosConfirmados,
     climaVerificado: !clima || modoConteudo !== "obras" || filtrosConfirmados,
