@@ -34,24 +34,32 @@ export function CommunityPostActionBar({
 }: CommunityPostActionBarProps) {
   return (
     <CommunityPostActions desktop={desktop}>
-      <CommunityPostLikeButton
-        onClick={() => onAlternarCurtida()}
-        disabled={postCurtindo}
-        liked={usuarioCurtiu}
-        count={contarCurtidasUnicasPostComunidade(post)}
-        ariaLabel={obterAriaLabelCurtidaPostComunidade(
-          usuarioCurtiu,
-          contarCurtidasUnicasPostComunidade(post)
-        )}
-      />
+      {post.estadoInteracoes === "carregando" ? (
+        <span>Carregando interações…</span>
+      ) : post.estadoInteracoes === "falha" ? (
+        <span>Interações temporariamente indisponíveis</span>
+      ) : (
+        <>
+          <CommunityPostLikeButton
+            onClick={() => onAlternarCurtida()}
+            disabled={postCurtindo}
+            liked={usuarioCurtiu}
+            count={contarCurtidasUnicasPostComunidade(post)}
+            ariaLabel={obterAriaLabelCurtidaPostComunidade(
+              usuarioCurtiu,
+              contarCurtidasUnicasPostComunidade(post)
+            )}
+          />
 
-      <CommunityPostCommentsButton
-        onClick={() => onAbrirComentarios()}
-        count={contarComentaristasUnicosPostComunidade(post)}
-        ariaLabel={obterAriaLabelComentariosPostComunidade(
-          contarComentaristasUnicosPostComunidade(post)
-        )}
-      />
+          <CommunityPostCommentsButton
+            onClick={() => onAbrirComentarios()}
+            count={contarComentaristasUnicosPostComunidade(post)}
+            ariaLabel={obterAriaLabelComentariosPostComunidade(
+              contarComentaristasUnicosPostComunidade(post)
+            )}
+          />
+        </>
+      )}
 
       {post.temSpoiler && (
         <CommunityPostSpoilerButton

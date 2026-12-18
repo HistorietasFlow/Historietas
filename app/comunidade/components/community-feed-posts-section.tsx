@@ -14,6 +14,7 @@ import { CommunityLoadMorePostsButton } from "./community-load-more-posts-button
 import { CommunityLoadingSpinner } from "./community-loading-spinner";
 
 type CommunityFeedPostsSectionProps = {
+  falhaFeed?: boolean;
   desktop: boolean;
   carregandoFeed: boolean;
   postsVisiveis: PostComunidade[];
@@ -28,6 +29,7 @@ type CommunityFeedPostsSectionProps = {
 };
 
 export function CommunityFeedPostsSection({
+  falhaFeed,
   desktop,
   carregandoFeed,
   postsVisiveis,
@@ -46,7 +48,7 @@ export function CommunityFeedPostsSection({
         {!carregandoFeed && (
           temPostsVisiveisComunidade(postsVisiveis) ? (
             postsVisiveis.map((post) => renderizarPost(post))
-          ) : (
+          ) : falhaFeed ? null : (
             <CommunityFeedEmptyMessage desktop={desktop}>
               {obterTextoEstadoVazioFeedComunidade(
                 abaFeedAtiva,

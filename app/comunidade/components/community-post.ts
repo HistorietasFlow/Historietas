@@ -19,6 +19,7 @@ export type PostComunidade<
   fixado: boolean;
   fixadoEm: string;
   fixadoPor: string;
+  estadoInteracoes?: "carregando" | "falha";
   curtidas: string[];
   comentarios: ComentarioComunidade[];
   visibilidade: TVisibilidade;
