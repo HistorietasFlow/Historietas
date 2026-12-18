@@ -1,5 +1,17 @@
 # Refatoração da Comunidade
 
+## Feed da Comunidade com interações parciais
+
+A primeira página mostra as publicações autorizadas enquanto carrega
+comentários e curtidas em lotes de até cinco publicações. Durante essa
+espera, a barra de ações informa o carregamento. Se as interações falharem,
+os posts continuam visíveis e a barra indica a indisponibilidade.
+O aviso orienta a atualizar a página. Se a consulta das publicações falhar,
+o feed informa o erro e omite a mensagem de lista vazia.
+
+A regressão em `qa/tests/comunidade-feed-parcial.spec.mjs` controla as
+respostas HTTP locais em desktop e celular e verifica também o feed vazio.
+
 ## Biblioteca · piloto local de Downloads
 
 A tela de Downloads guarda capítulos de texto em IndexedDB por conta e

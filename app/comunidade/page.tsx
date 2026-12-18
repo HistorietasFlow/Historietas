@@ -178,6 +178,7 @@ export default function ComunidadePage() {
     fecharDenunciaPublicacao,
   } = useComunidadePublicationOverlaysState();
   const [erro, setErro] = useState("");
+  const [erroFeed, setErroFeed] = useState("");
   const [obrasRelacionadasSugestoes, setObrasRelacionadasSugestoes] = useState<
     ObraRelacionadaSugestao[]
   >([]);
@@ -327,7 +328,7 @@ export default function ComunidadePage() {
     setTemMaisPostsComunidade,
     setPaginaFeedComunidade,
     setObrasRelacionadasSugestoes,
-    setErro,
+    setErro: setErroFeed,
   });
 
   useLayoutEffect(() => {
@@ -723,8 +724,8 @@ export default function ComunidadePage() {
           />
         ) : null}
       feedErrorNotice={
-        usuario && erro && !composerAberto ? (
-          <CommunityFeedErrorNotice>{erro}</CommunityFeedErrorNotice>
+        (usuario && erro && !composerAberto) || (erroFeed && !composerAberto) ? (
+          <CommunityFeedErrorNotice>{(usuario && erro) || erroFeed}</CommunityFeedErrorNotice>
         ) : null
       }
       feedControls={
@@ -840,6 +841,7 @@ export default function ComunidadePage() {
                 onAlternarSeguir: alternarSeguirUsuarioBusca,
               }}
               feedProps={{
+                falhaFeed: Boolean(erroFeed),
                 desktop: isDesktop,
                 carregandoFeed,
                 postsVisiveis,

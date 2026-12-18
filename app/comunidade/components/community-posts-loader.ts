@@ -26,12 +26,13 @@ import {
 import type { ObraRelacionadaSugestao } from "./community-related-work-suggestion";
 import type { SupabaseComentarioCurtidaRow } from "./community-supabase-comment-like-row";
 import type { SupabaseComentarioRow } from "./community-supabase-comment-row";
-import { formatarErroSupabase } from "./community-supabase-error-formatter";
 import { idSupabaseValidoComunidade } from "./community-supabase-id-validator";
 import type { SupabaseCurtidaRow } from "./community-supabase-like-row";
 import { carregarProfilesComunidadePorUsuarios } from "./community-supabase-profiles-loader";
 import { mapearPostsSupabase } from "./community-supabase-posts-mapper";
 import { normalizarVisibilidadePostComunidade } from "./community-post-visibility-normalizer";
+
+const POSTS_POR_LOTE_DE_INTERACOES = 5;
 
 type CarregarPostsComunidadeParams = {
   mostrarCarregamento?: boolean;
@@ -116,6 +117,7 @@ export async function carregarPostsComunidade({
       .filter((postId): postId is string => Boolean(postId));
 
     if (postIds.length === 0) {
+      if (pagina === 0) setErro("");
       if (pagina === 0) {
         setPosts([]);
       }
@@ -123,6 +125,23 @@ export async function carregarPostsComunidade({
       setTemMaisPostsComunidade(false);
       setPaginaFeedComunidade(pagina);
       return;
+    }
+
+    // Mostre somente os posts autorizados da página antes das consultas secundárias.
+    const iniciais = new Map<string, PostComunidade>();
+    if (carregandoPaginaInicial && pagina === 0) {
+      const base = mapearPostsSupabase(
+        postsPagina, [], [], [], new Map(), obterNomeProfileComunidade,
+        obterAvatarProfileComunidade, normalizarCategoria, normalizarTipoPublicacao,
+        normalizarVisibilidadePostComunidade,
+      );
+      for (const post of base) {
+        iniciais.set(post.id, { ...post, estadoInteracoes: "carregando" });
+      }
+      setPosts(Array.from(iniciais.values()));
+      setTemMaisPostsComunidade(false);
+      setErro("");
+      setCarregandoFeed(false);
     }
 
     const titulosObrasRelacionadasPagina = Array.from(
@@ -173,60 +192,76 @@ export async function carregarPostsComunidade({
       }
     }
 
-    const [comentariosSupabase, curtidasSupabase] = await Promise.all([
-      carregarTodasPaginasSupabase<SupabaseComentarioRow>({
-        nomeColecao: "comentários da Comunidade",
-        tamanhoPagina: REGISTROS_COMUNIDADE_POR_PAGINA,
-        buscarPagina: async (inicioPagina, fimPagina) =>
-          supabase
-            .from("comunidade_comentarios")
-            .select(
-              "id, post_id, autor_id, autor_nome, texto, comentario_pai_id, criado_em",
-            )
-            .in("post_id", postIds)
-            .order("criado_em", { ascending: true })
-            .order("id", { ascending: true })
-            .range(inicioPagina, fimPagina),
-      }),
-      carregarTodasPaginasSupabase<SupabaseCurtidaRow>({
-        nomeColecao: "curtidas de posts da Comunidade",
-        tamanhoPagina: REGISTROS_COMUNIDADE_POR_PAGINA,
-        buscarPagina: async (inicioPagina, fimPagina) =>
-          supabase
-            .from("comunidade_curtidas")
-            .select("post_id, usuario_id")
-            .in("post_id", postIds)
-            .order("post_id", { ascending: true })
-            .order("usuario_id", { ascending: true })
-            .range(inicioPagina, fimPagina),
-      }),
-    ]);
-
-    const comentarioIds = comentariosSupabase
-      .map((comentario) => comentario.id)
-      .filter((comentarioId): comentarioId is string => Boolean(comentarioId));
-
+    const comentariosSupabase: SupabaseComentarioRow[] = [];
+    const curtidasSupabase: SupabaseCurtidaRow[] = [];
     const comentarioCurtidasSupabase: SupabaseComentarioCurtidaRow[] = [];
+    let interacoesIndisponiveis = false;
 
-    for (const loteComentarioIds of dividirEmLotesSupabase(
-      comentarioIds,
-      IDS_COMENTARIOS_POR_LOTE,
-    )) {
-      const curtidasDoLote =
-        await carregarTodasPaginasSupabase<SupabaseComentarioCurtidaRow>({
-          nomeColecao: "curtidas de comentários da Comunidade",
-          tamanhoPagina: REGISTROS_COMUNIDADE_POR_PAGINA,
-          buscarPagina: async (inicioPagina, fimPagina) =>
-            supabase
-              .from("comunidade_comentario_curtidas")
-              .select("comentario_id, usuario_id")
-              .in("comentario_id", loteComentarioIds)
-              .order("comentario_id", { ascending: true })
-              .order("usuario_id", { ascending: true })
-              .range(inicioPagina, fimPagina),
-        });
+    try {
+      // Paginar registros não limita quantos posts o banco precisa filtrar e ordenar.
+      for (const lote of dividirEmLotesSupabase(postIds, POSTS_POR_LOTE_DE_INTERACOES)) {
+        const [comentarios, curtidas] = await Promise.all([
+          carregarTodasPaginasSupabase<SupabaseComentarioRow>({
+            nomeColecao: "comentários da Comunidade",
+            tamanhoPagina: REGISTROS_COMUNIDADE_POR_PAGINA,
+            buscarPagina: async (inicioPagina, fimPagina) =>
+              supabase
+                .from("comunidade_comentarios")
+                .select(
+                  "id, post_id, autor_id, autor_nome, texto, comentario_pai_id, criado_em",
+                )
+                .in("post_id", lote)
+                .order("criado_em", { ascending: true })
+                .order("id", { ascending: true })
+                .range(inicioPagina, fimPagina),
+          }),
+          carregarTodasPaginasSupabase<SupabaseCurtidaRow>({
+            nomeColecao: "curtidas de posts da Comunidade",
+            tamanhoPagina: REGISTROS_COMUNIDADE_POR_PAGINA,
+            buscarPagina: async (inicioPagina, fimPagina) =>
+              supabase
+                .from("comunidade_curtidas")
+                .select("post_id, usuario_id")
+                .in("post_id", lote)
+                .order("post_id", { ascending: true })
+                .order("usuario_id", { ascending: true })
+                .range(inicioPagina, fimPagina),
+          }),
+        ]);
+        comentariosSupabase.push(...comentarios);
+        curtidasSupabase.push(...curtidas);
+      }
 
-      comentarioCurtidasSupabase.push(...curtidasDoLote);
+      const comentarioIds = comentariosSupabase
+        .map((comentario) => comentario.id)
+        .filter((comentarioId): comentarioId is string => Boolean(comentarioId));
+
+      for (const loteComentarioIds of dividirEmLotesSupabase(
+        comentarioIds,
+        IDS_COMENTARIOS_POR_LOTE,
+      )) {
+        const curtidasDoLote =
+          await carregarTodasPaginasSupabase<SupabaseComentarioCurtidaRow>({
+            nomeColecao: "curtidas de comentários da Comunidade",
+            tamanhoPagina: REGISTROS_COMUNIDADE_POR_PAGINA,
+            buscarPagina: async (inicioPagina, fimPagina) =>
+              supabase
+                .from("comunidade_comentario_curtidas")
+                .select("comentario_id, usuario_id")
+                .in("comentario_id", loteComentarioIds)
+                .order("comentario_id", { ascending: true })
+                .order("usuario_id", { ascending: true })
+                .range(inicioPagina, fimPagina),
+          });
+
+        comentarioCurtidasSupabase.push(...curtidasDoLote);
+      }
+    } catch (error) {
+      console.warn("Falha ao carregar interações da Comunidade", error);
+      interacoesIndisponiveis = true;
+      comentariosSupabase.length = 0;
+      curtidasSupabase.length = 0;
+      comentarioCurtidasSupabase.length = 0;
     }
 
     const autoresIdsComunidade = Array.from(
@@ -242,7 +277,7 @@ export async function carregarPostsComunidade({
       obterTextoProfileComunidade
     );
 
-    const postsSupabase = mapearPostsSupabase(
+    const mapeados = mapearPostsSupabase(
       postsPagina,
       comentariosSupabase,
       curtidasSupabase,
@@ -255,7 +290,21 @@ export async function carregarPostsComunidade({
       normalizarVisibilidadePostComunidade
     );
 
+    const postsSupabase = interacoesIndisponiveis
+      ? mapeados.map((post) => ({ ...post, estadoInteracoes: "falha" as const }))
+      : mapeados;
+    setErro(interacoesIndisponiveis
+      ? "Não foi possível carregar comentários e curtidas. Atualize a página para tentar novamente."
+      : "");
+
     setPosts((postsAtuais) => {
+      if (iniciais.size > 0) {
+        // Não sobrescreva uma publicação nova ou editada durante o carregamento.
+        const completos = new Map(postsSupabase.map((post) => [post.id, post]));
+        return postsAtuais.map((post) =>
+          iniciais.get(post.id) === post ? completos.get(post.id) ?? post : post,
+        );
+      }
       if (pagina === 0) {
         return postsSupabase;
       }
@@ -276,7 +325,8 @@ export async function carregarPostsComunidade({
     );
     setPaginaFeedComunidade(pagina);
   } catch (error) {
-    setErro(formatarErroSupabase("Erro ao carregar Comunidade", error));
+    console.warn("Falha ao carregar publicações da Comunidade", error);
+    setErro("Não foi possível carregar as publicações. Atualize a página para tentar novamente.");
 
     if (pagina === 0) {
       setPosts([]);
