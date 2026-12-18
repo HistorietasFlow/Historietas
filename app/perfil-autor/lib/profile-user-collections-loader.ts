@@ -127,6 +127,7 @@ export async function carregarRegistrosDiarioPerfil(
         supabase
           .from("diario_atividades")
           .select(CAMPOS_REGISTROS_DIARIO_PERFIL_AUTOR.diario_atividades)
+          .setHeader("X-Client-Info", "historietas-diario-obra/1")
           .eq("user_id", userId)
           .limit(1000),
     } satisfies Record<

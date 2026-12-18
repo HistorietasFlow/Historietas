@@ -18,6 +18,7 @@ export function criarChaveMesclaDiarioPerfil(item: DiarioPerfilItem) {
   const obraId = item.obra?.id || "";
   const capituloId = item.obra?.ultimoCapituloLidoId || "";
 
+  if (item.publicacaoObra) return ["publicou_obra", obraId || item.chave].join("::");
   return [item.tipo, obraId || item.chave, capituloId].join("::");
 }
 

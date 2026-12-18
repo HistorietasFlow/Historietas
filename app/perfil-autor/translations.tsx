@@ -1605,6 +1605,10 @@ const PERFIL_AUTOR_UI_TRANSLATIONS: Record<
     "en": "Created a reading list.",
     "es": "Creó una lista de lectura."
   },
+  "Publicou uma nova obra": {
+    "en": "Published a new work",
+    "es": "Publicó una nueva obra"
+  },
   "Atualizou o Diário.": {
     "en": "Updated the Journal.",
     "es": "Actualizó el Diario."

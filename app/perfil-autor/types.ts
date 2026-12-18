@@ -118,6 +118,7 @@ export type AvaliacaoDiarioPublica = AvaliacaoAutorPublica & {
 export type VisibilidadeDiarioPerfil = "publico" | "parcial" | "privado";
 
 export type DiarioPerfilItem = {
+  publicacaoObra?: boolean;
   chave: string;
   tipo:
     | "lendo"

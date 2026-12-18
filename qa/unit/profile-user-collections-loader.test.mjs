@@ -45,6 +45,10 @@ function criarConsulta(resposta, chamadas, tabela) {
       chamada.order.push([campo, opcoes]);
       return consulta;
     },
+    setHeader(nome, valor) {
+      chamada.header = [nome, valor];
+      return consulta;
+    },
     limit(valor) {
       chamada.limit = valor;
       return consulta;
@@ -124,6 +128,29 @@ async function carregarModulo(configurar) {
 
   return { ...modulo, dependencias };
 }
+
+test("apenas a consulta de atividades sinaliza o suporte à publicação de obra", async () => {
+  const linhas = [{ tipo: "publicou_capitulo", obra_id: "obra" }];
+  const { carregarRegistrosDiarioPerfil, dependencias } = await carregarModulo(
+    (deps) => {
+      deps.supabase = {
+        from: (tabela) =>
+          criarConsulta({ data: linhas, error: null }, deps.chamadas, tabela),
+      };
+    },
+  );
+
+  assert.deepEqual(
+    await carregarRegistrosDiarioPerfil("diario_atividades", "autor"),
+    linhas,
+  );
+  await carregarRegistrosDiarioPerfil("favoritos", "autor");
+  const [diario, favoritos] = dependencias.chamadas;
+  assert.deepEqual(diario.header, ["X-Client-Info", "historietas-diario-obra/1"]);
+  assert.deepEqual(diario.eq, [["user_id", "autor"]]);
+  assert.equal(diario.limit, 1000);
+  assert.equal(favoritos.header, undefined);
+});
 
 test("pagina e deduplica IDs de obras preservando filtro, ordenação e usuário", async () => {
   const { carregarIdsObrasTabelaUsuario, dependencias } = await carregarModulo(
