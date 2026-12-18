@@ -76,6 +76,9 @@ import ObraHeroCover from "./components/obra-hero-cover";
 import ObraHeroMetaBar from "./components/obra-hero-meta-bar";
 import ObraHeroActions from "./components/obra-hero-actions";
 import ObraHeroDetails from "./components/obra-hero-details";
+import { avisoAceiteObra } from "./lib/obra-aceite";
+import { ObraAvisoAceite } from "./components/obra-aviso-aceite";
+import { obraActionToastStyle } from "./lib/obra-style-utils";
 import ObraActionToast from "./components/obra-action-toast";
 
 const FOLLOWED_WORKS_STORAGE_KEY = "historietas-obras-seguidas";
@@ -219,6 +222,9 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
 
   useEffect(() => {
     if (!mensagemAcao) {
+      return;
+    }
+    if (mensagemAcao === avisoAceiteObra) {
       return;
     }
 
@@ -784,7 +790,21 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
 
         <ObraDinamicaLanguageBridge />
 
-      <ObraActionToast mensagem={mensagemAcao} />
+      {mensagemAcao === avisoAceiteObra ? (
+        <div style={{ ...obraActionToastStyle, pointerEvents: "auto", borderRadius: 14 }}>
+          <ObraAvisoAceite />
+          <button
+            type="button"
+            aria-label="Fechar aviso"
+            style={{ padding: 10, color: "inherit", background: "none", border: 0 }}
+            onClick={() => setMensagemAcao("")}
+          >
+            ×
+          </button>
+        </div>
+      ) : (
+        <ObraActionToast mensagem={mensagemAcao} />
+      )}
 
       <section style={isDesktop ? desktopContainerStyle : containerStyle} data-obra-responsive="container">
         <section style={isDesktop ? desktopHeroStyle : heroStyle} data-obra-responsive="hero">

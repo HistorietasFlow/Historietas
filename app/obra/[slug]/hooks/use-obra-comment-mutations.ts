@@ -1,3 +1,4 @@
+import { avisoAceiteObra, faltaAceiteObra } from "../lib/obra-aceite";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import { idObraSupabaseValido } from "../../../../lib/utils";
 import { usuarioPodeGerenciarComentario } from "../../../../lib/historietasCommentModeration";
@@ -190,7 +191,7 @@ export function useObraCommentMutations({
       }
 
       setComentarioStatus("");
-    } catch {
+    } catch (error) {
       if (!execucaoAcaoEstaAtual()) {
         return;
       }
@@ -203,6 +204,10 @@ export function useObraCommentMutations({
       setTotalComentariosObra((totalAtual) => Math.max(0, totalAtual - 1));
       setComentarioTexto(textoDigitado);
       setRespostaComentario(respostaAnterior);
+      if (faltaAceiteObra(error)) {
+        setComentarioStatus(avisoAceiteObra);
+        return;
+      }
       setComentarioStatus(
         respostaAnterior
           ? "Não foi possível enviar a resposta agora."
