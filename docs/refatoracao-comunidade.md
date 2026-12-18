@@ -3534,3 +3534,18 @@ aplicar a busca e os filtros. A primeira denúncia na ordenação atual
 determina a posição do grupo. Ao abrir um grupo, as denúncias mantêm a
 mesma ordem, com motivo, data, status e ações de cada registro. Mudar
 o status de uma denúncia atualiza somente o registro selecionado.
+
+## Leitor — total confirmado de salvamentos por capítulo
+
+A função leitor_salvos retorna somente total e meu. O Leitor usa meu para o botão da própria conta. Um total nulo ou uma consulta indisponível oculta o número. Zero exige confirmação. O contador depende do identificador do capítulo e independe da edição de título ou texto.
+
+A migração 20261218190000 cria uma tabela privada de identificadores de salvamentos confirmados, sem carga retroativa. O gatilho registra só a nova inserção pelo fluxo leitor_salvar, validando sessão, publicação, autoria, classificação e bloqueio. Uma gravação legada sem origem comprovada deixa o total indeterminado enquanto existir. Não reconstruir essa informação a partir da classificação atual ou do Diário. O número isolado ainda permite inferência temporal em amostras pequenas.
+
+### Ordem de liberação
+
+1. Validar a migração isolada em homologação e conferir políticas, permissões, histórico, leitura restrita e compatibilidade com o cliente anterior. Fazer a verificação da versão e das dependências no destino antes de autorizar qualquer aplicação remota.
+2. Após autorização específica, aplicar somente a migração no banco compartilhado antes de usar a nova tela. O limite de espera por bloqueio é de dois segundos. A partir da confirmação, os novos RPCs ficam acessíveis e o gatilho já acompanha a tabela usada pelo cliente antigo. Nenhum registro existente é marcado. O aplicativo antigo continua com sua consulta e suas gravações diretas, que não confirmam a origem.
+3. Validar a interface na prévia local antes da integração na main. Não entregar a tela contra um banco sem as funções. A ativação de Salvar depende do novo RPC.
+4. Em caso de falha na tela, voltar ao aplicativo anterior mantendo o banco expandido, as marcas e todos os salvamentos. O cliente anterior pode produzir novos registros sem marca. Não apagar a tabela auxiliar nem editar o histórico. Se houver problema na função, preparar correção versionada que preserve o contrato e retorne total nulo em dúvida. Testar e obter aprovação própria antes de qualquer alteração remota adicional.
+
+Cobertura local em supabase/tests/database/leitor_salvos.test.sql e nos testes de interação, persistência e conteúdo do Leitor. Conferir no navegador total conhecido, zero, histórico misto, erro de consulta, salvar, desfazer e reabrir.

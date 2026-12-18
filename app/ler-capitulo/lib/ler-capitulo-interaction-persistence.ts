@@ -98,6 +98,13 @@ export async function salvarRegistroCapituloSupabase(
       return false;
     }
 
+    if (ativo && tabela === "salvos_capitulos") {
+      const { data, error } = await supabase.rpc("leitor_salvar", {
+        p_capitulo: capituloId, p_usuario: userId,
+      });
+      return !error && data === true;
+    }
+
     const { error: erroDelete } = await supabase
       .from(tabela)
       .delete()

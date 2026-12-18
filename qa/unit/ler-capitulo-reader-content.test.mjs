@@ -9,11 +9,12 @@ const conteudo = ler("../../app/ler-capitulo/components/ler-capitulo-reader-cont
 const inicio = conteudo.indexOf("      <section style={isDesktop ? desktopContainerStyle : containerStyle}>");
 const fim = conteudo.indexOf("\n  );", inicio);
 
-test("composição do leitor preserva literalmente as 368 linhas de JSX originais", () => {
+test("composição do leitor preserva literalmente as 370 linhas de JSX com total condicional", () => {
   assert.ok(inicio >= 0 && fim > inicio);
   const jsx = conteudo.slice(inicio, fim).trimEnd();
-  assert.equal(jsx.split("\n").length, 368);
-  assert.equal(createHash("sha256").update(jsx).digest("hex"), "d19d3843218b0a0eb2eb8a35e64182308d1a6d19466f52a13a2f39adea44121d");
+  assert.equal(jsx.split("\n").length, 370);
+  assert.ok(jsx.includes("metricasCapitulo.totalSalvos !== null &&"));
+  assert.equal(createHash("sha256").update(jsx).digest("hex"), "b6c162ae60181804da5737f59909bb6a3e56defcbd7d7173159dda4bd9d9a3fb");
 });
 
 test("página mantém estados e repassa valores e callbacks sem wrappers", () => {

@@ -432,7 +432,7 @@ export function LerCapituloClient({
     registrarAtividadeDiarioLeitor,
   });
 
-  async function recarregarMetricasCapituloAtual() {
+  async function recarregarMetricasCapituloAtual(salvoConfirmado?: boolean) {
     if (!execucaoIdentidadeAcaoEstaAtual()) {
       return;
     }
@@ -443,7 +443,7 @@ export function LerCapituloClient({
     }
 
     const metricas = await carregarMetricasCapituloSupabase(
-      capituloAtual,
+      { ...capituloAtual, salvo: salvoConfirmado ?? capituloAtual.salvo },
       comentariosCapitulo.length
     );
 

@@ -42,7 +42,7 @@ function cenario({ logado = true, userId = "usuario", curtiu = false, salvo = fa
       if (excecao) throw new Error("falha");
       return sucesso;
     },
-    async recarregarMetricasCapituloAtual() { eventos.push(["recarregar"]); },
+    async recarregarMetricasCapituloAtual(...args) { eventos.push(["recarregar", ...args]); },
     async carregarPerfilComentarioLeitor(userIdAtual) { eventos.push(["perfil", userIdAtual]); return { nome: "Ana" }; },
     async registrarNotificacaoInteracaoCapituloSupabase(args) { eventos.push(["notificacao", args]); return true; },
     criarHrefLeituraCapituloLeitor(obraAtual, capituloId) { return `/obra/${obraAtual.id}/${capituloId}`; },
@@ -125,7 +125,8 @@ test("salvar registra Diário apenas na ativação e conserva seus metadados", a
   let atual = cenario();
   await atual.acoes.alternarSalvo();
   assert.equal(atual.estados.metricas.salvo, true);
-  assert.equal(atual.estados.metricas.totalSalvos, 5);
+  assert.equal(atual.estados.metricas.totalSalvos, null);
+  assert.deepEqual(atual.eventos.find(e => e[0] === "recarregar"), ["recarregar", true]);
   assert.deepEqual(atual.eventos.find((e) => e[0] === "salvar"), ["salvar", "salvos_capitulos", "capitulo", true, "usuario"]);
   assert.deepEqual(atual.eventos.find((e) => e[0] === "diario")[1], {
     userId: "usuario", tipo: "salvou_obra", obra: atual.dependencias.obraAtual,
@@ -137,7 +138,8 @@ test("salvar registra Diário apenas na ativação e conserva seus metadados", a
   atual = cenario({ salvo: true });
   await atual.acoes.alternarSalvo();
   assert.equal(atual.estados.metricas.salvo, false);
-  assert.equal(atual.estados.metricas.totalSalvos, 4);
+  assert.equal(atual.estados.metricas.totalSalvos, null);
+  assert.deepEqual(atual.eventos.find(e => e[0] === "recarregar"), ["recarregar", false]);
   assert.ok(!atual.eventos.some((e) => e[0] === "diario"));
 });
 

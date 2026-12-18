@@ -71,7 +71,7 @@ type Props = {
   metricasCapitulo: {
     totalVisualizacoes: number;
     totalCurtidas: number;
-    totalSalvos: number;
+    totalSalvos: number | null;
     totalComentarios: number;
     curtiu: boolean;
     salvo: boolean;
@@ -428,8 +428,10 @@ export default function LerCapituloReaderContent({
               cursor: salvoCapituloSalvando ? "wait" : "pointer",
             }}
           >
-            {metricasCapitulo.salvo ? "Salvo ✓" : "Salvar"}{" "}
-            {formatarContadorCapituloLeitor(metricasCapitulo.totalSalvos)}
+            {metricasCapitulo.salvo ? "Salvo ✓" : "Salvar"}
+            {metricasCapitulo.totalSalvos !== null && (
+              <>{" "}{formatarContadorCapituloLeitor(metricasCapitulo.totalSalvos)}</>
+            )}
           </button>
 
           <button

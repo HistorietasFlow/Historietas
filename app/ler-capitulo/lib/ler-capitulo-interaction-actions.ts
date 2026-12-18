@@ -3,7 +3,7 @@ import type { CapituloLocal, ObraLocal } from "./ler-capitulo-work-normalization
 
 type MetricasInteracoes = {
   totalCurtidas: number;
-  totalSalvos: number;
+  totalSalvos: number | null;
   curtiu: boolean;
   salvo: boolean;
   carregado: boolean;
@@ -27,7 +27,7 @@ type DependenciasAcoesInteracoes<T extends MetricasInteracoes> = {
     ativo: boolean,
     userIdEsperado?: string,
   ) => Promise<boolean>;
-  recarregarMetricasCapituloAtual: () => Promise<void>;
+  recarregarMetricasCapituloAtual: (salvoConfirmado?: boolean) => Promise<void>;
   carregarPerfilComentarioLeitor: (userId: string) => Promise<{ nome: string }>;
   registrarNotificacaoInteracaoCapituloSupabase: (args: {
     tipo: "curtida-capitulo";
@@ -209,11 +209,8 @@ export function criarAcoesInteracoesCapitulo<T extends MetricasInteracoes>({
     setMetricasCapitulo((metricasAtuais) => ({
       ...metricasAtuais,
       salvo: novoStatusSalvo,
-      totalSalvos: Math.max(
-        0,
-        metricasAtuais.totalSalvos + (novoStatusSalvo ? 1 : -1)
-      ),
-      carregado: true,
+      totalSalvos: null,
+      carregado: false,
     }));
 
     try {
@@ -242,7 +239,7 @@ export function criarAcoesInteracoesCapitulo<T extends MetricasInteracoes>({
         return;
       }
 
-      await recarregarMetricasCapituloAtual();
+      await recarregarMetricasCapituloAtual(novoStatusSalvo);
 
       if (!execucaoIdentidadeAcaoEstaAtual()) {
         return;
