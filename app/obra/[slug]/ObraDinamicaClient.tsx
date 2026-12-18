@@ -558,11 +558,20 @@ export default function ObraDinamicaPage({ snapshotInicial, urlDownloadPiloto }:
     }
   }
 
+  const indisponivel = language === "en" ? "Unavailable" : language === "es" ? "No disponible" : "Indisponível";
+  const carregandoResumo = language === "en" ? "Loading…" : language === "es" ? "Cargando…" : "Carregando…";
   const resumoAvaliacaoCabecalho = (
-    <ObraRatingSummary
-      media={avaliacaoObra.media}
-      total={avaliacaoObra.total}
-    />
+    !avaliacaoObra.carregado || avaliacaoObra.estadoResumo ? (
+      <span role="status" style={{ fontSize: 12 }}>
+        {language === "en" ? "Ratings" : language === "es" ? "Valoraciones" : "Avaliações"}
+        {" · "}{avaliacaoObra.estadoResumo === "indisponivel" ? indisponivel : carregandoResumo}
+      </span>
+    ) : (
+      <ObraRatingSummary
+        media={avaliacaoObra.media}
+        total={avaliacaoObra.total}
+      />
+    )
   );
   const salvarObraPeloMenu = () => {
     fecharAcoesObra();

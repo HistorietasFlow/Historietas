@@ -1954,6 +1954,7 @@ export type Database = {
       }
     }
     Functions: {
+      nota_lab_resumo: { Args: { p_obra: string }; Returns: { media: number | null; total: number } | null }
       autorizar_leitura_arquivo_obra: {
         Args: { p_obra_id: string; p_proprietario_id: string; p_referencia_sha256: string }
         Returns: boolean
