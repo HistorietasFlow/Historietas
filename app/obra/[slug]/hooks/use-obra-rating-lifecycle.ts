@@ -1,3 +1,4 @@
+import { avisoAceiteObra, faltaAceiteObra } from "../lib/obra-aceite";
 import { useEffect, useRef } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { idObraSupabaseValido } from "../../../../lib/utils";
@@ -272,7 +273,11 @@ export function useObraRatingLifecycle({
         carregado: true,
         salvando: false,
       });
-      setMensagemAcao("Não foi possível salvar a avaliação agora.");
+      if (faltaAceiteObra(error)) {
+        setMensagemAcao(avisoAceiteObra);
+      } else {
+        setMensagemAcao("Não foi possível salvar a avaliação agora.");
+      }
       return;
     }
 

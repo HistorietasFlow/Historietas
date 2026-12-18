@@ -1,6 +1,8 @@
 "use client";
 
 import type { FormEvent, RefObject } from "react";
+import { avisoAceiteObra } from "../lib/obra-aceite";
+import { ObraAvisoAceite } from "./obra-aviso-aceite";
 import LoadingSpinner from "../ObraLoadingSpinner";
 import {
   commentStatusStyle,
@@ -121,9 +123,15 @@ export default function ObraCommentComposer({
         </button>
       </form>
 
-      {comentarioStatus ? (
-        <span style={commentStatusStyle}>{comentarioStatus}</span>
-      ) : null}
+      {comentarioStatus === avisoAceiteObra ? (
+        <div style={commentStatusStyle}><ObraAvisoAceite /></div>
+      ) : (
+        <>
+          {comentarioStatus ? (
+            <span style={commentStatusStyle}>{comentarioStatus}</span>
+          ) : null}
+        </>
+      )}
     </>
   );
 }
