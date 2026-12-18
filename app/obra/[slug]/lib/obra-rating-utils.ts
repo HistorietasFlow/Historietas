@@ -106,6 +106,7 @@ export function calcularProximaAvaliacao(
   };
 }
 export type AvaliacaoObraPublica = {
+  estadoResumo?: "carregando" | "indisponivel";
   media: number;
   total: number;
   minhaNota: number;
