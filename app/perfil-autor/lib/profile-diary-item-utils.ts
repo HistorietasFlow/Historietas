@@ -107,6 +107,8 @@ export function criarItemAtividadeDiarioPerfil(
       : "Publicou uma review.";
   } else if (tipoAtividade === "criou_lista") {
     descricao = "Criou uma lista de leitura.";
+  } else if (tipoAtividade === "publicou_obra") {
+    descricao = "Publicou uma nova obra";
   } else if (tipoAtividade === "publicou_capitulo") {
     descricao = "Publicou um capítulo.";
   }
@@ -114,6 +116,7 @@ export function criarItemAtividadeDiarioPerfil(
   return {
     chave: `atividade-${pegarTexto(registro.id) || tipoAtividade}-${data || tituloBase}`,
     tipo: tipoItem,
+    ...(tipoAtividade === "publicou_obra" ? { publicacaoObra: true } : {}),
     titulo: tituloBase,
     descricao,
     data,
