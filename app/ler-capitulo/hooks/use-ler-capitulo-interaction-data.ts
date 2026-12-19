@@ -12,7 +12,7 @@ import type { CapituloLocal } from "../lib/ler-capitulo-work-normalization";
 export type MetricasCapituloLeitor = {
   totalVisualizacoes: number;
   totalCurtidas: number;
-  totalSalvos: number;
+  totalSalvos: number | null;
   totalComentarios: number;
   curtiu: boolean;
   salvo: boolean;

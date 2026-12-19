@@ -1954,6 +1954,8 @@ export type Database = {
       }
     }
     Functions: {
+      leitor_salvar: { Args: { p_capitulo: string; p_usuario: string }; Returns: boolean }
+      leitor_salvos: { Args: { p_capitulo: string }; Returns: { total: number | null; meu: boolean }[] }
       nota_lab_resumo: { Args: { p_obra: string }; Returns: { media: number | null; total: number } | null }
       autorizar_leitura_arquivo_obra: {
         Args: { p_obra_id: string; p_proprietario_id: string; p_referencia_sha256: string }
