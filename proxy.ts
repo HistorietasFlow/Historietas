@@ -10,6 +10,7 @@ import {
 } from "@/lib/supabase/public";
 import {
   erroExigeLimpezaSessaoLocal,
+  obterChaveSessaoSupabase,
   obterNomesCookiesSessaoSupabase,
 } from "@/lib/supabase/session-recovery.mjs";
 import { reconhecerRotaPrevia } from "@/lib/rota-previa-abertura";
@@ -322,6 +323,7 @@ export async function proxy(request: NextRequest) {
   let usuarioAutenticado = false;
   let falhaAoValidarSessao = false;
   let sessaoIrrecuperavel = false;
+  let retornoRecuperacaoSemSessao = false;
 
   try {
     const { data, error } = await supabase.auth.getUser();
@@ -329,13 +331,22 @@ export async function proxy(request: NextRequest) {
     usuarioAutenticado = Boolean(data.user);
     falhaAoValidarSessao = Boolean(error);
     sessaoIrrecuperavel = erroExigeLimpezaSessaoLocal(error);
+    retornoRecuperacaoSemSessao =
+      error?.name === "AuthSessionMissingError" &&
+      pathname === "/auth/callback" &&
+      request.nextUrl.searchParams.get("next") === "/redefinir-senha" &&
+      request.nextUrl.searchParams.has("code");
   } catch (error) {
     falhaAoValidarSessao = true;
     sessaoIrrecuperavel = erroExigeLimpezaSessaoLocal(error);
   }
 
   if (sessaoIrrecuperavel) {
-    const cookiesExpirados = criarCookiesAuthExpirados(request, supabaseUrl);
+    // O callback precisa do verificador ate a troca PKCE pelo SDK.
+    const verificador = obterChaveSessaoSupabase(supabaseUrl) + "-code-verifier";
+    const cookiesExpirados = criarCookiesAuthExpirados(request, supabaseUrl).filter(
+      ({ name }) => !retornoRecuperacaoSemSessao || name !== verificador,
+    );
 
     cookiesExpirados.forEach(({ name }) => {
       request.cookies.set(name, "");

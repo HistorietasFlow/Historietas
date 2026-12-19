@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { NextRequest } from "next/server.js";
 import { loadApplicationModule } from "../helpers/load-application-module.mjs";
 import {
   erroExigeLimpezaSessaoLocal,
@@ -124,6 +125,53 @@ test("só atualiza a rota ao recuperar uma sessão local existente", async (t) =
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(chamadas, ["getUser", `${chave}.0=`, "local", `${chave}.0=`, "refresh"]);
 });
+
+const retornoSenha = "/auth/callback?next=%2Fredefinir-senha&code=fixture";
+const semSessao = { name: "AuthSessionMissingError" };
+
+for (const [cenario, rota, erro, preservar] of [
+  ["preserva o verificador até a troca PKCE sem sessão", retornoSenha, semSessao, true],
+  ["limpa o verificador de sessão revogada", retornoSenha, { code: "bad_jwt" }, false],
+  ["limpa o verificador no login comum", "/login", semSessao, false],
+  ["limpa o verificador no retorno sem código", "/auth/callback?next=/redefinir-senha", semSessao, false],
+  ["limpa o verificador para outro destino", "/auth/callback?next=/&code=fixture", semSessao, false],
+]) {
+  test(`proxy de recuperação: ${cenario}`, async (t) => {
+    const ambiente = process.env;
+    const url = "http://127.0.0.1:58131";
+    process.env = { ...ambiente, NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fixture" };
+    t.after(() => { process.env = ambiente; });
+
+    const getUser = t.mock.fn(async () => ({ data: { user: null }, error: erro }));
+    const { proxy } = loadApplicationModule("proxy.ts", {
+      "@supabase/ssr": { createServerClient: () => ({ auth: { getUser } }) },
+      "@/lib/supabase/session-recovery.mjs": {
+        erroExigeLimpezaSessaoLocal, obterChaveSessaoSupabase, obterNomesCookiesSessaoSupabase,
+      },
+      "@/app/obra/[slug]/capitulo/[numero]/lib/obra-chapter-canonical-route-utils": {},
+      "@/lib/supabase/public": {},
+      "@/lib/rota-previa-abertura": { reconhecerRotaPrevia: () => false },
+      "@/lib/downloads-piloto": { downloadsAtivos: false },
+      "@/lib/server/capas/proteger-otimizador": {},
+    });
+
+    const pedido = new NextRequest(new URL(rota, "http://localhost"));
+    const chave = obterChaveSessaoSupabase(url);
+    const verificador = chave + "-code-verifier";
+    pedido.cookies.set(verificador, "fixture");
+    pedido.cookies.set(chave + ".0", "fragmento");
+    pedido.cookies.set("preferencias", "pt");
+
+    const resposta = await proxy(pedido);
+    assert.equal(getUser.mock.callCount(), 1);
+    assert.equal(pedido.cookies.get(verificador)?.value, preservar ? "fixture" : "");
+    assert.equal(resposta.cookies.get(verificador)?.maxAge, preservar ? undefined : 0);
+    assert.equal(pedido.cookies.get(chave + ".0")?.value, "");
+    assert.equal(resposta.cookies.get(chave + ".0")?.maxAge, 0);
+    assert.equal(pedido.cookies.get("preferencias")?.value, "pt");
+    assert.equal(resposta.cookies.has("preferencias"), false);
+  });
+}
 
 // Executar as regressões de redefinição no gate de sessão já existente da CI.
 import "./redefinir-senha-recovery-validation.test.mjs";
