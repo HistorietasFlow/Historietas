@@ -22,6 +22,32 @@ select is((select total from public.leitor_salvos('fe710000-0000-4000-8000-00000
 select is((select meu from public.leitor_salvos('fe710000-0000-4000-8000-000000000005')),true,'estado pessoal');
 set local request.jwt.claim.sub='fe710000-0000-4000-8000-000000000003';
 select is((select meu from public.leitor_salvos('fe710000-0000-4000-8000-000000000005')),false,'segunda conta sem vínculo');
+-- Um bloqueio posterior nao invalida o salvamento confirmado de B.
+reset role;
+insert into public.usuarios_bloqueados(bloqueador_id,bloqueado_id) values ('fe710000-0000-4000-8000-000000000001','fe710000-0000-4000-8000-000000000002');
+set local role authenticated;
+select is((select total from public.leitor_salvos('fe710000-0000-4000-8000-000000000005')),1::bigint,'terceiro mantem total com bloqueio 1-2');
+set local request.jwt.claim.sub='fe710000-0000-4000-8000-000000000002';
+select is((select total from public.leitor_salvos('fe710000-0000-4000-8000-000000000005')),null::bigint,'bloqueio 1-2 preserva restricao do consulente');
+reset role;
+delete from public.usuarios_bloqueados where bloqueador_id='fe710000-0000-4000-8000-000000000001' and bloqueado_id='fe710000-0000-4000-8000-000000000002';
+set local role authenticated;
+select is((select meu from public.leitor_salvos('fe710000-0000-4000-8000-000000000005')),true,'salvo pessoal preservado apos desbloqueio 1-2');
+set local request.jwt.claim.sub='fe710000-0000-4000-8000-000000000003';
+select is((select total from public.leitor_salvos('fe710000-0000-4000-8000-000000000005')),1::bigint,'total apos desbloqueio 1-2');
+reset role;
+insert into public.usuarios_bloqueados(bloqueador_id,bloqueado_id) values ('fe710000-0000-4000-8000-000000000002','fe710000-0000-4000-8000-000000000001');
+set local role authenticated;
+select is((select total from public.leitor_salvos('fe710000-0000-4000-8000-000000000005')),1::bigint,'terceiro mantem total com bloqueio 2-1');
+set local request.jwt.claim.sub='fe710000-0000-4000-8000-000000000002';
+select is((select total from public.leitor_salvos('fe710000-0000-4000-8000-000000000005')),null::bigint,'bloqueio 2-1 preserva restricao do consulente');
+reset role;
+delete from public.usuarios_bloqueados where bloqueador_id='fe710000-0000-4000-8000-000000000002' and bloqueado_id='fe710000-0000-4000-8000-000000000001';
+set local role authenticated;
+select is((select meu from public.leitor_salvos('fe710000-0000-4000-8000-000000000005')),true,'salvo pessoal preservado apos desbloqueio 2-1');
+set local request.jwt.claim.sub='fe710000-0000-4000-8000-000000000003';
+select is((select total from public.leitor_salvos('fe710000-0000-4000-8000-000000000005')),1::bigint,'total apos desbloqueio 2-1');
+
 -- Cliente anterior continua gravando, sem retroagir ou exibir subtotal.
 insert into public.salvos_capitulos(user_id,capitulo_id) values ('fe710000-0000-4000-8000-000000000003','fe710000-0000-4000-8000-000000000005');
 select is((select total from public.leitor_salvos('fe710000-0000-4000-8000-000000000005')),null::bigint,'origem incerta oculta total');
