@@ -18,7 +18,7 @@ import {
   obterAvaliacaoLocalInicialObra,
   salvarAvaliacaoLocal,
 } from "../lib/obra-local-rating-storage-utils";
-import { carregarSnapshotRemotoAvaliacaoObra } from "../lib/obra-supabase-rating-loader";
+import { carregarSnapshotRemotoAvaliacaoObra, resumoPublico } from "../lib/obra-supabase-rating-loader";
 import { salvarAvaliacaoRemotaObra } from "../lib/obra-supabase-rating-persistence";
 
 type UseObraRatingLifecycleParams = {
@@ -74,14 +74,16 @@ export function useObraRatingLifecycle({
       usuarioIdLogado,
     );
 
+    let respostaRecebida = false;
     const aplicarAvaliacaoLocalTimer = window.setTimeout(() => {
-      if (avaliacaoVersaoRef.current !== versaoAoIniciar) {
+      if (respostaRecebida || avaliacaoVersaoRef.current !== versaoAoIniciar) {
         return;
       }
 
       setAvaliacaoObra({
-        media: avaliacaoLocalInicial.nota > 0 ? avaliacaoLocalInicial.nota : 0,
-        total: avaliacaoLocalInicial.nota > 0 ? 1 : 0,
+        estadoResumo: obraAtual.id && idObraSupabaseValido(obraAtual.id) ? "carregando" : undefined,
+        media: 0,
+        total: 0,
         minhaNota: avaliacaoLocalInicial.nota,
         carregado: true,
         salvando: false,
@@ -99,13 +101,15 @@ export function useObraRatingLifecycle({
     async function carregarAvaliacaoRealObra() {
       try {
         const snapshotRemoto = await carregarSnapshotRemotoAvaliacaoObra({
+          somentePessoal: true,
           obra: obraAtual,
           usuarioIdLogado,
           carregarMetricasObra,
         });
 
+        const resumo = await resumoPublico(obraAtual.id);
         if (!snapshotRemoto) {
-          return;
+          throw new Error("Resumo de avaliações indisponível.");
         }
 
         if (
@@ -126,9 +130,9 @@ export function useObraRatingLifecycle({
           );
         }
 
+        respostaRecebida = true;
         setAvaliacaoObra({
-          media: snapshotRemoto.media,
-          total: snapshotRemoto.total,
+          ...resumo,
           minhaNota: snapshotRemoto.minhaNota,
           carregado: true,
           salvando: false,
@@ -140,8 +144,10 @@ export function useObraRatingLifecycle({
           !cancelado &&
           avaliacaoVersaoRef.current === versaoAoIniciar
         ) {
+          respostaRecebida = true;
           setAvaliacaoObra((avaliacaoAtual) => ({
             ...avaliacaoAtual,
+            estadoResumo: "indisponivel",
             carregado: true,
             salvando: false,
           }));
@@ -203,7 +209,13 @@ export function useObraRatingLifecycle({
       return;
     }
 
-    const proximaAvaliacao = calcularProximaAvaliacao(
+    const remota = Boolean(obra.id && idObraSupabaseValido(obra.id));
+    const proximaAvaliacao: AvaliacaoObraPublica = remota ? {
+      ...avaliacaoAnterior,
+      estadoResumo: "carregando",
+      minhaNota: notaNormalizada,
+      salvando: true,
+    } : calcularProximaAvaliacao(
       avaliacaoAnterior,
       notaNormalizada
     );
@@ -270,6 +282,7 @@ export function useObraRatingLifecycle({
       );
       setAvaliacaoObra({
         ...avaliacaoAnterior,
+        estadoResumo: "indisponivel",
         carregado: true,
         salvando: false,
       });
@@ -329,6 +342,25 @@ export function useObraRatingLifecycle({
       return;
     }
 
+    // A escrita já foi aceita. Falha de releitura não desfaz a escolha.
+    const resumo = await resumoPublico(obra.id);
+    if (!execucaoAvaliacaoEstaAtual()) return;
+    let notaConfirmada = notaNormalizada;
+    try {
+      const atual = await carregarSnapshotRemotoAvaliacaoObra({
+        somentePessoal: true,
+        obra,
+        usuarioIdLogado: userId,
+      });
+      if (!execucaoAvaliacaoEstaAtual()) return;
+      if (atual && atual.userId === userId) {
+        notaConfirmada = atual.minhaNota;
+        salvarAvaliacaoLocal(obra, notaConfirmada, userId);
+      }
+    } catch {
+      if (!execucaoAvaliacaoEstaAtual()) return;
+    }
+
     setAvaliacaoObra((avaliacaoAtual) => {
       if (!execucaoAvaliacaoEstaAtual()) {
         return avaliacaoAtual;
@@ -336,6 +368,9 @@ export function useObraRatingLifecycle({
 
       return {
         ...avaliacaoAtual,
+        ...resumo,
+        carregado: true,
+        minhaNota: notaConfirmada,
         salvando: false,
       };
     });

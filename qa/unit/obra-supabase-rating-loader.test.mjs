@@ -9,6 +9,7 @@ function criarUrlModulo(codigo) {
 
 const supabaseUrl = criarUrlModulo([
   "export const supabase = {",
+  "  rpc: (...args) => globalThis.consultarNotaPublica(...args),",
   "  auth: {",
   "    async getUser() {",
   "      globalThis.chamadasLoaderAvaliacao.push('getUser');",
@@ -58,7 +59,7 @@ const moduloJavascript = typescript
     'from "../../../../lib/supabase/client";',
     `from "${supabaseUrl}";`,
   );
-const { carregarSnapshotRemotoAvaliacaoObra } = await import(
+const { carregarSnapshotRemotoAvaliacaoObra, resumoPublico } = await import(
   criarUrlModulo(moduloJavascript),
 );
 
@@ -201,4 +202,31 @@ test("permite compartilhar a consulta de metricas sem alterar o contrato do snap
     media: 4.1,
     total: 7,
   });
+});
+
+test("resumo da obra distingue zero confirmado, média pública e indisponibilidade", async () => {
+  try {
+    for (const [data, error, esperado] of [
+      [{ total: 0, media: null }, null, 0],
+      [{ total: 1, media: null }, null, null],
+      [null, null, null],
+      [{ total: 2, media: 4.75 }, null, 4.75],
+      [{ total: 1, media: 5 }, true, null],
+      [{ total: 1, media: 0 }, null, null],
+      [{ total: 0, media: 4 }, null, null],
+      [{ total: 1.5, media: 4.5 }, null, null],
+    ]) {
+      let chamada;
+      globalThis.consultarNotaPublica = (...args) => {
+        chamada = args;
+        return { data, error };
+      };
+      const resumo = await resumoPublico("obra");
+      assert.deepEqual(chamada, ["nota_lab_resumo", { p_obra: "obra" }]);
+      assert.equal(resumo.estadoResumo === "indisponivel" ? null : resumo.media, esperado);
+      if (esperado !== null) assert.equal(resumo.total, data.total);
+    }
+  } finally {
+    delete globalThis.consultarNotaPublica;
+  }
 });
